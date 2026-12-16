@@ -179,6 +179,88 @@ body {
   font-size: var(--font-size-xl);
 }
 
+.show-checked-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px 0 9px;
+  border-radius: var(--radius-full);
+  background: var(--bg-tertiary);
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+.show-checked-toggle:hover {
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+.show-checked-toggle:has(input:checked) {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+.show-checked-toggle:has(input:checked):hover {
+  border-color: var(--color-primary);
+}
+.show-checked-toggle:has(input:focus-visible) {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.show-checked-toggle input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin: 0;
+  border: 1.5px solid var(--text-muted);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+.show-checked-toggle input::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  transform: scale(0);
+  transition: transform 120ms ease;
+  background: #ffffff;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+.show-checked-toggle input:checked {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+.show-checked-toggle input:checked::before {
+  transform: scale(1);
+}
+
+@media (max-width: 640px) {
+  /* Compact chip: box only, no label text */
+  .show-checked-toggle {
+    padding: 0 8px;
+    gap: 0;
+  }
+  .show-checked-toggle > span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .show-checked-toggle,
+  .show-checked-toggle input,
+  .show-checked-toggle input::before {
+    transition: none;
+  }
+}
+
 .nav {
   display: flex;
   align-items: center;

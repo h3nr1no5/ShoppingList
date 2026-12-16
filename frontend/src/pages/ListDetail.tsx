@@ -24,6 +24,13 @@ const ListDetail: React.FC = () => {
   const [loadingList, setLoadingList] = useState(true);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
+
+  // Preferred filter: remembered in localStorage; default = show all (true)
+  // NOTE: must be before the early returns below (rules of hooks)
+  const [showChecked, setShowChecked] = useState<boolean>(() => {
+    const stored = localStorage.getItem('showCheckedItems');
+    return stored === null ? true : stored === 'true';
+  });
   const initialFetchDone = useRef(false);
   const prevConnectedRef = useRef(isConnected);
   const syncAttemptedRef = useRef(false);
@@ -210,6 +217,86 @@ const ListDetail: React.FC = () => {
     }
   };
 
+  const handleAddItems = async (
+    items: Array<{ name: string; quantity: number; unit: string }>,
+  ): Promise<void> => {
+    if (!list) return;
+
+    // Defensive: skip anything already in the list (race-safe with the popup).
+    const existingNamesLower = new Set(
+      (list.items ?? []).map((item) => item.name.trim().toLowerCase()),
+    );
+    const toAdd = items.filter(
+      (item) => !existingNamesLower.has(item.name.trim().toLowerCase()),
+    );
+    if (toAdd.length === 0) return;
+
+    const currentLength = (list.items ?? []).length;
+
+    // Build optimistic temp items with incremental sort_order.
+    const tempItems = toAdd.map((item, i) => {
+      const tempId = `temp-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+      const newItem: ListItemType = {
+        id: tempId,
+        list_id: list.id,
+        name: item.name,
+        quantity: item.quantity,
+        unit: item.unit,
+        is_checked: false,
+        sort_order: currentLength + i,
+        created_at: new Date().toISOString(),
+      };
+      return { tempId, item: newItem };
+    });
+
+    // Optimistic UI update — append all temp items at once.
+    setList((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        items: [...(prev.items ?? []), ...tempItems.map((t) => t.item)],
+      };
+    });
+
+    // Fire API for each item concurrently, replace temp ID with real one on success,
+    // enqueue for offline sync on failure.
+    const results = await Promise.allSettled(
+      tempItems.map(({ tempId, item }) =>
+        apiClientNoRedirect
+          .post<ListItemType>(`/lists/${list.id}/items`, {
+            name: item.name,
+            quantity: item.quantity,
+            unit: item.unit,
+          })
+          .then((response) => ({ tempId, response })),
+      ),
+    );
+
+    results.forEach((result, i) => {
+      const tempId = tempItems[i].tempId;
+      if (result.status === 'fulfilled') {
+        setList((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            items: (prev.items ?? []).map((it) =>
+              it.id === tempId ? result.value.response.data : it,
+            ),
+          };
+        });
+      } else {
+        console.error('Failed to add item:', toAdd[i].name, result.reason);
+        enqueue({
+          type: 'add',
+          tempId,
+          name: toAdd[i].name,
+          quantity: toAdd[i].quantity,
+          unit: toAdd[i].unit,
+        });
+      }
+    });
+  };
+
   const handleToggleItem = async (
     itemId: string,
     isChecked: boolean
@@ -371,9 +458,24 @@ const ListDetail: React.FC = () => {
   const totalCount = (list.items ?? []).length;
   const progressLabel = t('list.checked_progress', { checkedCount, totalCount });
 
+  const handleToggleShowChecked = (v: boolean) => {
+    setShowChecked(v);
+    localStorage.setItem('showCheckedItems', String(v));
+  };
+
+  // Items visible under the current filter:
+  //   showChecked=true → everything (checked + unchecked) is visible
+  //   showChecked=false → only unchecked items are visible
+  const visibleItems = (list.items ?? [])
+    .filter((item) => showChecked || !item.is_checked)
+    .sort((a, b) => a.sort_order - b.sort_order);
+
   return (
     <div className="page">
-      <Header progress={{ checked: checkedCount, total: totalCount, label: progressLabel }} />
+      <Header
+        progress={{ checked: checkedCount, total: totalCount, label: progressLabel }}
+        showCheckedToggle={{ checked: showChecked, onToggle: handleToggleShowChecked }}
+      />
       <main className="main">
         <div className="page-header page-header--compact">
           <button onClick={() => navigate('/')} className="btn btn-back">
@@ -408,17 +510,31 @@ const ListDetail: React.FC = () => {
         )}
 
         <div className="items-list">
-          <ItemForm onSubmit={handleAddItem} />
+          <ItemForm
+          onSubmit={handleAddItem}
+          onSubmitMultiple={handleAddItems}
+          existingItemNames={(list.items ?? []).map((item) => item.name)}
+        />
 
           {(list.items ?? []).length === 0 ? (
             <div className="empty-state">
               <p>{t('item.no_items')}</p>
               <p>{t('item.add_first_item')}</p>
             </div>
+          ) : !showChecked && visibleItems.length === 0 ? (
+            /* All items are checked and filter is "show unchecked only" */
+            <div className="empty-state">
+              <p>{t('list.all_checked')}</p>
+              <p>{t('item.add_first_item')}</p>
+              <button
+                onClick={() => handleToggleShowChecked(true)}
+                className="btn btn-link">
+                {t('list.show_all')}
+              </button>
+            </div>
           ) : (
-            (list.items ?? [])
-              .sort((a, b) => a.sort_order - b.sort_order)
-              .map((item) => (
+            <>
+              {visibleItems.map((item) => (
                 <ListItem
                   key={item.id}
                   item={item}
@@ -426,7 +542,8 @@ const ListDetail: React.FC = () => {
                   onDelete={handleDeleteItem}
                   onEdit={handleEditItem}
                 />
-              ))
+              ))}
+            </>
           )}
         </div>
 

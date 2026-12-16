@@ -108,6 +108,7 @@ const ListItem: React.FC<ListItemProps> = ({ item, onToggle, onDelete, onEdit })
           type="checkbox"
           checked={item.is_checked}
           onChange={handleCheckboxChange}
+          aria-label={item.name}
         />
         <span className="checkbox-custom"></span>
       </label>

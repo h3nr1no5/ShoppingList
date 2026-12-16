@@ -161,13 +161,14 @@ describe('ListDetail - Offline Queue Behavior', () => {
       expect(screen.getByText('Milk')).toBeInTheDocument();
       expect(screen.getByText('Bread')).toBeInTheDocument();
 
-      // Click the checkbox for "Milk"
-      const checkboxes = screen.getAllByRole('checkbox');
-      fireEvent.click(checkboxes[0]);
+      // Click the checkbox for "Milk" (scoped by name — the navbar filter
+      // checkbox is also a checkbox in the DOM)
+      const milkCheckbox = screen.getByRole('checkbox', { name: 'Milk' });
+      fireEvent.click(milkCheckbox);
 
       // Verify the optimistic UI update happened (checkbox is now checked)
       await waitFor(() => {
-        expect(checkboxes[0]).toBeChecked();
+        expect(milkCheckbox).toBeChecked();
       });
 
       // Verify the change was queued in localStorage
@@ -324,9 +325,10 @@ describe('ListDetail - Offline Queue Behavior', () => {
         expect(screen.getByText('My Shopping List')).toBeInTheDocument();
       });
 
-      // Click the checkbox for "Milk"
-      const checkboxes = screen.getAllByRole('checkbox');
-      fireEvent.click(checkboxes[0]);
+      // Click the checkbox for "Milk" (scoped by name — the navbar filter
+      // checkbox is also a checkbox in the DOM)
+      const milkCheckbox = screen.getByRole('checkbox', { name: 'Milk' });
+      fireEvent.click(milkCheckbox);
 
       // The API call should fail, and the change should be enqueued locally
       await waitFor(
