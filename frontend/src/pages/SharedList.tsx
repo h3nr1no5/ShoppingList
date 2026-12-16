@@ -353,28 +353,15 @@ const handleEditItem = async (itemId: string, name: string, quantity: number, un
 
   const checkedCount = (list.items ?? []).filter((item) => item.is_checked).length;
   const totalCount = (list.items ?? []).length;
+  const progressLabel = t('list.checked_progress', { checkedCount, totalCount });
 
   return (
     <div className="page">
-      <Header />
+      <Header progress={{ checked: checkedCount, total: totalCount, label: progressLabel }} />
       <main className="main">
         <div className="page-header">
           <h1 className="page-title">{list.name}</h1>
           <span className="badge badge-shared">{t('list.shared_list_badge')}</span>
-        </div>
-
-        <div className="list-progress">
-          <span>
-            {t('list.checked_progress', { checkedCount, totalCount })}
-          </span>
-          {totalCount > 0 && (
-            <div className="progress-bar">
-              <div
-                className="progress-fill"
-                style={{ width: `${(checkedCount / totalCount) * 100}%` }}
-              ></div>
-            </div>
-          )}
         </div>
 
         <div className="items-list">

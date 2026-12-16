@@ -369,10 +369,11 @@ const ListDetail: React.FC = () => {
 
   const checkedCount = (list.items ?? []).filter((item) => item.is_checked).length;
   const totalCount = (list.items ?? []).length;
+  const progressLabel = t('list.checked_progress', { checkedCount, totalCount });
 
   return (
     <div className="page">
-      <Header />
+      <Header progress={{ checked: checkedCount, total: totalCount, label: progressLabel }} />
       <main className="main">
         <div className="page-header page-header--compact">
           <button onClick={() => navigate('/')} className="btn btn-back">
@@ -405,20 +406,6 @@ const ListDetail: React.FC = () => {
             {t('list.edit_list_name')}
           </button>
         )}
-
-        <div className="list-progress">
-          <span>
-            {t('list.checked_progress', { checkedCount, totalCount })}
-          </span>
-          {totalCount > 0 && (
-            <div className="progress-bar">
-              <div
-                className="progress-fill"
-                style={{ width: `${(checkedCount / totalCount) * 100}%` }}
-              ></div>
-            </div>
-          )}
-        </div>
 
         <div className="items-list">
           <ItemForm onSubmit={handleAddItem} />

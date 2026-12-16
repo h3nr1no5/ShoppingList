@@ -1,16 +1,22 @@
 # AGENTS.md — Shopping List App
 
 ## What this is
-Shopping list app with sharing. FastAPI backend + React/Vite frontend + PostgreSQL. Monorepo: `backend/`, `frontend/`, `infra/` (Azure Bicep).
+Shopping list app with sharing. FastAPI backend + React/Vite frontend + PostgreSQL. Monorepo: `backend/`, `frontend/`, `infra/` (legacy Azure Bicep — deployment is on Render now).
 
 **Architecture:** Single container serving both the FastAPI backend and the React/Vite SPA from the same origin. FastAPI mounts the built frontend as static files at `/` with SPA fallback for client-side routing.
 
 ## Quick Start
 ```bash
+# Full local stack (PostgreSQL + backend + frontend)
+bash start-dev.sh                # starts PostgreSQL, backend :8000, frontend :5173
+bash stop-dev.sh                 # stops backend, frontend, PostgreSQL
+
+# Or run each piece separately
 cd backend && bash run.sh        # venv + PostgreSQL + uvicorn on :8000
 cd backend && bash run.sh stop   # stops PostgreSQL container
 cd backend && bash stop.sh       # kills uvicorn
-cd frontend && bash run.sh       # installs deps + Vite dev server on :5173
+cd frontend && bash run.sh       # installs deps + Vite dev server on :5173 (foreground)
+cd frontend && bash stop.sh      # stops the frontend dev server
 ```
 
 > **Password reset (hidden):** Password reset UI is hidden — not in working state yet. Planned for future implementation. Backend endpoints remain; tests are skipped via `@pytest.mark.skip`.
@@ -55,7 +61,7 @@ cd frontend && npm run lint    # eslint
 ## Critical Gotchas
 
 - **`SECRET_KEY` required at import time** — `auth.py` reads it on module load, raises `RuntimeError` if missing. Must be in `.env` before starting server or running tests. Generate: `python -c 'import secrets; print(secrets.token_hex(32))'`
-- **Registration requires invite code** — protected by `REGISTRATION_KEY` env var. In Azure, passed as a secure Bicep parameter from GitHub Actions.
+- **Registration requires invite code** — protected by `REGISTRATION_KEY` env var (set on the Render services; never bake into the image).
 - **Tests require PostgreSQL** — conftest.py uses PostgreSQL (not SQLite). Start with `cd backend && docker compose up -d`. Each test gets fresh tables via `setup_database` fixture (create_all → drop_all).
 - **`pytest.ini` ignores smoke_test.py** — `addopts = --ignore=smoke_test.py` prevents accidental runs during test suite execution.
 - **No migration system** — `Base.metadata.create_all` on startup. Add new models to `models.py` directly.
@@ -66,6 +72,11 @@ cd frontend && npm run lint    # eslint
 - **Quantity is now FLOAT** — `ListItem.quantity` is `Float` (was `Integer`). Frontend uses `parseFloat`. Range: 0.1–9999. Backward compatible — integer values still accepted.
 - **Items have a unit field** — `ListItem.unit` (VARCHAR(20), default `"pcs"`). Display: `{quantity} {unit}` when unit is set (e.g. `2 kg`, `1 pcs`). Falls back to `x{quantity}` when unit is empty.
 - **Password reset UI is hidden** — Not in working state yet. Planned for future implementation. Backend endpoints and tests remain in place (skipped via `@pytest.mark.skip`).
+- **Frontend toolchain needs Node 24** — vitest 5 fork workers crash on Node 20 (`undici decompress.js: Cannot read properties of undefined (reading 'bind')`). CI pins `node-version: "24"` in `test.yml` / `test-reusable.yml`; keep it ≥ 24 when bumping test deps.
+- **Tests/Lint CI runs only on pull requests** — `test.yml` and `lint.yml` trigger on PRs to `main`/`dev` only. Direct pushes to `dev` only trigger the staging deploy, so open a PR to get full CI validation.
+- **GitHub auto-disables scheduled workflows after 60 days of repo inactivity** — `monitor-render.yml` silently stopped for this reason. Re-check Actions → workflows if monitoring seems quiet after a quiet period.
+- **Render free plan: one concurrent build** — never run staging and production deploys at the same time; the second `POST /deploys` gets rejected. The 2026-12-16 prod deploy failure was exactly this.
+- **A dead `DATABASE_URL` crashes the service at startup** — `init_db()` runs on boot; if the DB endpoint is gone the container exits (`ENOTFOUND tenant/user ... not found`). Render env vars must point at a live database.
 
 ## Architecture
 
@@ -84,35 +95,9 @@ cd frontend && npm run lint    # eslint
 
 Password reset UI is hidden — not in working state yet. Backend endpoints, auth code, and tests remain in place (skipped via `@pytest.mark.skip`) for future re-enabling. To restore: uncomment route definitions in `frontend/src/App.tsx`, the "Forgot Password?" link in `frontend/src/pages/Login.tsx`, and remove the `@pytest.mark.skip` decorators from the three test classes. |
 
-## Azure Deployment
+## Azure Deployment (removed)
 
-Deployed via GitHub Actions to Azure Container Apps. Push to `main` triggers the workflow which builds the image, pushes to ghcr.io, updates the container app, and runs smoke tests.
-
-**Staging:** Push to `dev` triggers an ephemeral staging deployment via Azure Container Instances (ACI). A container spins up, runs E2E + smoke tests against it, then is destroyed. Cost: ~$0.02 per run.
-
-**Initial provisioning:**
-```bash
-az login
-azd init
-azd provision
-```
-
-**Automatic deploy:** Push to `main` → GitHub Actions deploys automatically.
-
-**Staging deploy:** Push to `dev` → ACI staging environment (ephemeral, auto-cleanup).
-
-**Production URL:** `https://shoppinglist-app.victorioushill-2f5d1c85.northeurope.azurecontainerapps.io/`
-
-**Secrets (GitHub → Actions → Secrets):**
-- `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` — OIDC auth
-- `SECRET_KEY`, `REGISTRATION_KEY` — passed to Bicep via `@secure()` params
-- `DATABASE_URL` — full PostgreSQL connection string (required for ACI staging)
-- `GHCR_PAT` — PAT with `write:packages` and `read:packages` scopes (used for both pushing to ghcr.io and Container App runtime pulls)
-
-**Variables (GitHub → Actions → Variables):**
-- `AZURE_ENV_NAME` = `shoppinglistprod`
-
-**CI:** `test.yml` runs tests on push/PR to `main` and `dev`. `deploy.yml` deploys on push to `main`. `deploy-dev.yml` runs ACI staging on push to `dev`.
+**Historical only** — the app previously deployed to Azure Container Apps; all Azure workflows (`azure-monitor.yml`, `azure-production.yml`, `azure-staging.yml`) were removed in Dec 2026 after the Render migration. The old production URL (`...azurecontainerapps.io`) and ACI staging no longer exist. Stale smoke-test-failure issues #142/#158 from this era were closed. `infra/main.bicep` and the `validate-bicep` CI job remain but are unused.
 
 ## Test Fixtures (conftest.py)
 
@@ -142,10 +127,13 @@ azd provision
 - `frontend/src/hooks/useOfflineQueue.ts` — offline mutation queue hook
 - `frontend/e2e/` — Playwright E2E tests
 - `frontend/playwright.deploy.config.ts` — deployment-specific E2E config (no webServer, runs against deployed instance)
+- `start-dev.sh` — starts the full local stack (PostgreSQL + backend + frontend) in the background
+- `stop-dev.sh` — stops the full local stack (backend, frontend, PostgreSQL)
 - `run-e2e-tests.sh` — convenience script for local E2E tests
-- `.github/workflows/deploy-dev.yml` — ACI staging workflow (ephemeral, push to `dev`)
-- `.github/workflows/deploy.yml` — production deployment workflow (push to `main`)
-- `infra/main.bicep` — Azure infrastructure (single container app)
+- `.github/workflows/deploy-render-staging.yml` — Render staging deploy (push to `dev` or manual dispatch)
+- `.github/workflows/deploy-render-production.yml` — Render production deploy (push to `main` or manual dispatch, with rollback)
+- `.github/workflows/monitor-render.yml` — hourly `/health` check against production
+- `infra/main.bicep` — legacy Azure infrastructure (unused; kept only for the `validate-bicep` CI job)
 - `backend/scripts/migrate_float_unit.sh` — DB migration for float quantity + unit column
 - `backend/scripts/e2e_db_clean.sh` — drops and recreates the `shoppinglist_e2e` database
 
@@ -167,7 +155,9 @@ Deployments happen on Render for both staging (`dev`) and production (`main`).
 3. Triggers Render deploy
 4. Polls until deploy is live (up to 15 minutes)
 5. Runs smoke tests (Python)
-6. Rolls back to previous deploy on failure
+6. Rolls back to previous deploy on failure (`continue-on-error` — a rollback attempt when no new deploy started just logs)
+
+All Render API calls use `curl --fail-with-body` so failures print Render's actual error response.
 
 ### Prerequisites (Render Dashboard)
 
@@ -188,8 +178,8 @@ Deployments happen on Render for both staging (`dev`) and production (`main`).
 | `RENDER_API_KEY` | Render Account Settings → API Keys |
 | `RENDER_SERVICE_ID` | Staging service ID (`srv-xxxxx`) |
 | `RENDER_SERVICE_ID_PROD` | Production service ID (`srv-xxxxx`) |
-| `RENDER_APP_URL` (variable) | Staging app URL, e.g. `https://shoppinglist-staging.onrender.com` |
-| `RENDER_APP_URL_PROD` (variable) | Production app URL, e.g. `https://shoppinglist.onrender.com` |
+| `RENDER_APP_URL` (variable) | Staging app URL — currently `https://shoppinglist-dpw3.onrender.com` (recreated Dec 2026) |
+| `RENDER_APP_URL_PROD` (variable) | Production app URL — check Actions variables for the current value |
 
 ### Notes
 
@@ -198,4 +188,4 @@ Deployments happen on Render for both staging (`dev`) and production (`main`).
 - The `:dev` and `:main` tags are **mutable** and overwritten on each push. Immutable `:dev-<sha>` and `:main-<sha>` tags are also pushed for traceability and manual rollback.
 - **Rollback:** In Render Dashboard → Service → change Image URL tag to a previous `<sha>` value.
 - **Manual deploy:** Trigger via `workflow_dispatch` in GitHub Actions, or push to the relevant branch with file changes.
-- **Credentials:** The service's Registry Credential must use a `GHCR_PAT` with `read:packages` scope to pull from ghcr.io.
+- **Credentials:** The service's Registry Credential must use a `GHCR_PAT` with `read:packages` scope to pull from ghcr.io. The GitHub Actions secret `GHCR_PAT` needs `write:packages` + `read:packages` (classic PAT) — `GITHUB_TOKEN` cannot push to this private package. A PAT with only read scopes fails at the "Push Docker image" step with `permission_denied: The token provided does not match expected scopes`.

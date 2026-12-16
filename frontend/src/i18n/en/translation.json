@@ -66,7 +66,7 @@
     "share": "Share",
     "back_arrow": "← Back",
     "items_count": "{{checkedCount}}/{{itemCount}} items",
-    "checked_progress": "{{checkedCount}} of {{totalCount}} items checked",
+    "checked_progress": "{{checkedCount}} of {{totalCount}}",
     "shared_list_badge": "Shared List",
     "delete_list_title": "Delete List",
     "delete_list_confirm": "Are you sure you want to delete \"{{listName}}\"? All items in this list will be lost.",

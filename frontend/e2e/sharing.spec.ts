@@ -354,7 +354,7 @@ test.describe('List sharing', () => {
   });
 
   test.describe('Progress bar', () => {
-    test('shows progress bar in shared list', async ({ browser, authedRequest }) => {
+    test('shows progress in shared list', async ({ browser, authedRequest }) => {
       const listName = `Progress Test ${Date.now()}`;
       const list = await createList(authedRequest, '', listName);
       const listId = list.id;
@@ -386,19 +386,29 @@ test.describe('List sharing', () => {
       await page.goto(`/shared/${shareCode}`);
       await expect(page.locator(`text=${listName}`)).toBeVisible();
 
-      // Verify progress bar is visible
-      await expect(page.locator('.progress-bar')).toBeVisible();
+      // Verify navbar progress ring is visible on the shared list
+      const progressRing = page.locator('.header-progress .progress-ring-row');
+      await expect(progressRing).toBeVisible();
+      await expect(page.locator('.header-progress .progress-ring')).toBeVisible();
 
-      // Verify progress text shows correct count
-      await expect(page.getByText('1 of 3 items checked')).toBeVisible();
+      // Verify compact progress label shows correct count (en: "1 of 3")
+      await expect(page.locator('.header-progress .progress-ring-label')).toHaveText('1 of 3');
 
-      // Verify progress fill has correct width (33%)
-      const progressFill = page.locator('.progress-fill');
-      await expect(progressFill).toBeVisible();
-      const width = await progressFill.evaluate((el) => {
-        return parseFloat((el as HTMLElement).style.width);
-      });
-      expect(width).toBeCloseTo(33, 0);
+      // Verify progress ring fill represents ~33.3% (1 of 3 checked)
+      const { dasharray, dashoffset } = await page
+        .locator('.header-progress .progress-ring-fill')
+        .evaluate((el) => {
+          const circle = el as SVGCircleElement;
+          const dasharrayAttr = circle.getAttribute('stroke-dasharray') ?? circle.style.strokeDasharray;
+          const dashoffsetAttr = circle.getAttribute('stroke-dashoffset') ?? circle.style.strokeDashoffset;
+          return {
+            dasharray: parseFloat(dasharrayAttr || '0'),
+            dashoffset: parseFloat(dashoffsetAttr || '0'),
+          };
+        });
+      expect(dasharray).toBeGreaterThan(0);
+      const percent = (1 - dashoffset / dasharray) * 100;
+      expect(percent).toBeCloseTo(33.33, 0);
 
       await context.close();
 

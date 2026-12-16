@@ -5,8 +5,19 @@ import { useAuth } from '../hooks/useAuth';
 import { useApiHealthContext } from '../context/useApiHealthContext';
 import ThemeToggle from './ThemeToggle';
 import LanguageToggle from './LanguageToggle';
+import ProgressRing from './ProgressRing';
 
-const Header: React.FC = () => {
+interface HeaderProgress {
+  checked: number;
+  total: number;
+  label: string;
+}
+
+interface HeaderProps {
+  progress?: HeaderProgress;
+}
+
+const Header: React.FC<HeaderProps> = ({ progress }) => {
   const { t } = useTranslation();
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
@@ -70,6 +81,18 @@ const Header: React.FC = () => {
               aria-live="polite"
             >
               <span className={`status-dot ${status === 'connected' ? 'connected' : 'pulse'}`} />
+            </div>
+          )}
+
+          {progress && (
+            <div className="header-progress">
+              <ProgressRing
+                checked={progress.checked}
+                total={progress.total}
+                label={progress.label}
+                showLabel={true}
+                showValue={false}
+              />
             </div>
           )}
         </div>
