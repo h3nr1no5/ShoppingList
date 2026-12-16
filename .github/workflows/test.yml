@@ -112,7 +112,7 @@ jobs:
         working-directory: backend
         run: |
           source venv/bin/activate
-          nohup bash ci-run.sh > /tmp/backend.log 2>&1 &
+          nohup bash ../scripts/backend-ci-run.sh > /tmp/backend.log 2>&1 &
           echo "Waiting for backend..."
           for _ in $(seq 1 30); do
             if curl -s http://localhost:8000/health > /dev/null 2>&1; then

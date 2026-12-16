@@ -5,11 +5,11 @@
 # 2. Ensures PostgreSQL is running.
 # 3. Drops and recreates the 'shoppinglist_e2e' database.
 #
-# Usage: bash backend/scripts/e2e_db_clean.sh
+# Usage: bash scripts/e2e-db-clean.sh
 
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../backend"
 
 echo "=== E2E Database Cleanup ==="
 

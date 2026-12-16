@@ -31,7 +31,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'cd ../backend && bash scripts/e2e_db_clean.sh && bash run.sh',
+      command: 'bash ../scripts/e2e-db-clean.sh && bash ../scripts/backend-start.sh --foreground',
       port: 8000,
       reuseExistingServer: !!process.env.CI,
       timeout: 120000,
