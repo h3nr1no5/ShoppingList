@@ -1,20 +1,17 @@
 #!/bin/bash
 # Stop the React/Vite frontend dev server.
 #
-# Usage: bash frontend/stop.sh
+# Usage: bash scripts/frontend-stop.sh
 #
-# Only stops the Vite dev server belonging to this repo's frontend/ directory,
-# so unrelated node/vite processes are left alone.
+# Only stops the Vite dev server belonging to this repo's frontend/ directory.
 # Idempotent: exits 0 when nothing is running.
 
 set -u
 
-FRONTEND_DIR="$(cd "$(dirname "$0")" && pwd)"
-
-# PID file written by the root start-dev.sh (so `bash stop-dev.sh` and this script agree).
-SHARED_RUN_DIR="${TMPDIR:-/tmp}"
-SHARED_RUN_DIR="${SHARED_RUN_DIR%/}/shoppinglist-app"
-SHARED_PID_FILE="$SHARED_RUN_DIR/frontend.pid"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+FRONTEND_DIR="$ROOT_DIR/frontend"
+LOG_DIR="$ROOT_DIR/.tmp"
+PID_FILE="$LOG_DIR/frontend.pid"
 
 STOPPED_ANYTHING=0
 
@@ -69,10 +66,9 @@ stop_pid_file() {
     rm -f "$file"
 }
 
-stop_pid_file "$SHARED_PID_FILE"
+stop_pid_file "$PID_FILE"
 
-# Fallback: Vite dev server(s) started from this repo's frontend directory
-# (e.g. via frontend/run.sh, which writes no PID file).
+# Fallback: Vite dev server(s) started from this repo's frontend directory.
 # Match "--host" so unrelated `vite preview` processes are not touched.
 VITE_PIDS="$( { pgrep -f "$FRONTEND_DIR/node_modules/.bin/vite --host"
                 pgrep -f "$FRONTEND_DIR/node_modules/vite/bin/vite.js --host"; } 2>/dev/null | sort -u )"

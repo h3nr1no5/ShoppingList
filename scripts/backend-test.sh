@@ -1,7 +1,11 @@
 #!/bin/bash
 # Run backend tests with PostgreSQL
 
-cd "$(dirname "$0")"
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+BACKEND_DIR="$ROOT_DIR/backend"
+cd "$BACKEND_DIR"
 
 # Check if venv exists
 if [ ! -d "venv" ]; then
@@ -9,13 +13,10 @@ if [ ! -d "venv" ]; then
     python3 -m venv venv
 fi
 
-# Activate venv
-source venv/bin/activate
-
 # Install dependencies if needed
-if ! python -c "import pytest" 2>/dev/null; then
+if ! venv/bin/python -c "import pytest" 2>/dev/null; then
     echo "Installing dependencies..."
-    pip install -r requirements.txt
+    venv/bin/pip install -r requirements.txt
 fi
 
 # Check if PostgreSQL is running
@@ -26,13 +27,13 @@ if [ "$(docker compose ps -q db 2>/dev/null)" = "" ]; then
     # Wait for PostgreSQL to be ready
     echo "Waiting for PostgreSQL..."
     RETRIES=30
-    until docker compose exec -T db pg_isready -U postgres > /dev/null 2>&1 || [ $RETRIES -eq 0 ]; do
+    until docker compose exec -T db pg_isready -U postgres > /dev/null 2>&1 || [ "$RETRIES" -eq 0 ]; do
         echo "Waiting for PostgreSQL... ($RETRIES attempts remaining)"
         RETRIES=$((RETRIES - 1))
         sleep 2
     done
 
-    if [ $RETRIES -eq 0 ]; then
+    if [ "$RETRIES" -eq 0 ]; then
         echo "ERROR: PostgreSQL did not start in time."
         exit 1
     fi
@@ -41,4 +42,4 @@ fi
 
 # Run tests
 echo "Running tests..."
-pytest -v "$@"
+venv/bin/python -m pytest -v "$@"

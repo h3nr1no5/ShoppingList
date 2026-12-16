@@ -8,31 +8,32 @@ Shopping list app with sharing. FastAPI backend + React/Vite frontend + PostgreS
 ## Quick Start
 ```bash
 # Full local stack (PostgreSQL + backend + frontend)
-bash start-dev.sh                # starts PostgreSQL, backend :8000, frontend :5173
-bash stop-dev.sh                 # stops backend, frontend, PostgreSQL
+bash scripts/start-dev.sh        # starts PostgreSQL, backend :8000, frontend :5173
+bash scripts/stop-dev.sh         # stops backend, frontend, PostgreSQL
 
-# Or run each piece separately
-cd backend && bash run.sh        # venv + PostgreSQL + uvicorn on :8000
-cd backend && bash run.sh stop   # stops PostgreSQL container
-cd backend && bash stop.sh       # kills uvicorn
-cd frontend && bash run.sh       # installs deps + Vite dev server on :5173 (foreground)
-cd frontend && bash stop.sh      # stops the frontend dev server
+# Or run each piece separately (background by default, logs to .tmp/)
+bash scripts/backend-start.sh     # venv + PostgreSQL + uvicorn on :8000
+bash scripts/backend-stop.sh      # stops backend (add --db to also stop PostgreSQL)
+bash scripts/frontend-start.sh    # installs deps + Vite dev server on :5173
+bash scripts/frontend-stop.sh     # stops frontend dev server
 ```
+
+Logs are written to `.tmp/backend.log` and `.tmp/frontend.log`.
 
 > **Password reset (hidden):** Password reset UI is hidden — not in working state yet. Planned for future implementation. Backend endpoints remain; tests are skipped via `@pytest.mark.skip`.
 
 ## Migration (quantity float + unit)
 ```bash
-bash backend/scripts/migrate_float_unit.sh   # ALTER TABLE for existing DB
+bash scripts/migrate-float-unit.sh   # ALTER TABLE for existing DB
 ```
 The script is idempotent — safe to run multiple times. Changes `quantity` to `FLOAT` and adds `unit VARCHAR(20)`.
 
 ## E2E Database Cleanup
 ```bash
-bash backend/scripts/e2e_db_clean.sh   # drop and recreate shoppinglist_e2e database
+bash scripts/e2e-db-clean.sh   # drop and recreate shoppinglist_e2e database
 ```
 E2E tests use a dedicated `shoppinglist_e2e` PostgreSQL database, keeping the dev `shoppinglist` database clean. The database is dropped and recreated before each E2E run:
-- **`bash run-e2e-tests.sh`** — handles cleanup automatically after starting PostgreSQL.
+- **`bash scripts/run-e2e-tests.sh`** — handles cleanup automatically after starting PostgreSQL.
 - **`cd frontend && npx playwright test`** — Playwright's webServer config chains `e2e_db_clean.sh` before starting the backend, so cleanup still happens.
 - **Standalone use** — the script can be run manually to reset the E2E database at any time.
 
@@ -47,10 +48,10 @@ cd backend && pytest -v -k "test_name"   # single test
 
 # Smoke tests (post-deployment, requires running server)
 cd backend && python smoke_test.py       # run against local :8000
-# Or run via: bash run-e2e-tests.sh       # starts PostgreSQL + runs smoke tests
+# Or run via: bash scripts/run-e2e-tests.sh       # starts PostgreSQL + runs smoke tests
 
 # E2E tests (requires PostgreSQL)
-bash run-e2e-tests.sh                    # starts PostgreSQL, cleans shoppinglist_e2e DB, runs Playwright
+bash scripts/run-e2e-tests.sh    # starts PostgreSQL, cleans shoppinglist_e2e DB, runs Playwright
 cd frontend && npx playwright test       # run Playwright tests directly (auto-cleans DB via webServer config)
 
 # Frontend
@@ -121,21 +122,23 @@ Password reset UI is hidden — not in working state yet. Backend endpoints, aut
 - `backend/crud.py` — database operations
 - `backend/database.py` — async engine + session setup
 - `backend/smoke_test.py` — post-deployment smoke tests
-- `backend/ci-run.sh` — CI backend startup script
+- `scripts/backend-start.sh` / `scripts/backend-stop.sh` — backend start/stop (logs to `.tmp/`)
+- `scripts/frontend-start.sh` / `scripts/frontend-stop.sh` — frontend start/stop (logs to `.tmp/`)
+- `scripts/backend-ci-run.sh` — CI backend startup script
 - `frontend/src/api/client.ts` — API client
 - `frontend/src/App.tsx` — router + auth context
 - `frontend/src/hooks/useOfflineQueue.ts` — offline mutation queue hook
 - `frontend/e2e/` — Playwright E2E tests
 - `frontend/playwright.deploy.config.ts` — deployment-specific E2E config (no webServer, runs against deployed instance)
-- `start-dev.sh` — starts the full local stack (PostgreSQL + backend + frontend) in the background
-- `stop-dev.sh` — stops the full local stack (backend, frontend, PostgreSQL)
-- `run-e2e-tests.sh` — convenience script for local E2E tests
+- `scripts/start-dev.sh` — starts the full local stack (PostgreSQL + backend + frontend) in the background
+- `scripts/stop-dev.sh` — stops the full local stack (backend, frontend, PostgreSQL)
+- `scripts/run-e2e-tests.sh` — convenience script for local E2E tests
 - `.github/workflows/deploy-render-staging.yml` — Render staging deploy (push to `dev` or manual dispatch)
 - `.github/workflows/deploy-render-production.yml` — Render production deploy (push to `main` or manual dispatch, with rollback)
 - `.github/workflows/monitor-render.yml` — hourly `/health` check against production
 - `infra/main.bicep` — legacy Azure infrastructure (unused; kept only for the `validate-bicep` CI job)
-- `backend/scripts/migrate_float_unit.sh` — DB migration for float quantity + unit column
-- `backend/scripts/e2e_db_clean.sh` — drops and recreates the `shoppinglist_e2e` database
+- `scripts/migrate-float-unit.sh` — DB migration for float quantity + unit column
+- `scripts/e2e-db-clean.sh` — drops and recreates the `shoppinglist_e2e` database
 
 ## Render Deployment
 

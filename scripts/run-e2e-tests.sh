@@ -14,7 +14,8 @@
 
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 BACKEND_DIR="$ROOT_DIR/backend"
 FRONTEND_DIR="$ROOT_DIR/frontend"
 
@@ -136,7 +137,7 @@ echo "  PostgreSQL ready."
 echo ""
 echo "=== Preparing E2E database ==="
 
-bash "$BACKEND_DIR/scripts/e2e_db_clean.sh"
+bash "$ROOT_DIR/scripts/e2e-db-clean.sh"
 echo "  E2E database ready."
 
 # ============================================================================

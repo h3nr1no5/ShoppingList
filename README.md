@@ -23,7 +23,7 @@ ShoppingList/
 ├── README.md              # Project overview (this file)
 ├── azure.yaml             # Azure Developer CLI configuration
 ├── Dockerfile             # Root multi-stage build (Node builds frontend → Python runtime)
-├── run-e2e-tests.sh       # E2E test runner script
+├── scripts/                # Start/stop, E2E, migration scripts
 ├── backend/               # FastAPI backend (Python)
 │   ├── main.py            # App entry point & all API routes
 │   ├── models.py          # SQLAlchemy ORM models (User, ShoppingList, ListItem)
@@ -147,15 +147,22 @@ All routes use `/api/*` prefix except `/health`.
 ### Backend
 
 ```bash
-cd backend && bash run.sh          # starts everything (venv, Postgres, uvicorn on :8000)
-cd backend && bash run.sh stop     # stops Postgres
-cd backend && bash stop.sh         # kills uvicorn
+bash scripts/backend-start.sh      # starts venv + Postgres + uvicorn on :8000 (logs to .tmp/)
+bash scripts/backend-stop.sh       # stops backend (add --db to also stop Postgres)
 ```
 
 ### Frontend
 
 ```bash
-cd frontend && bash run.sh         # installs deps, starts Vite dev server on :5173
+bash scripts/frontend-start.sh     # installs deps, starts Vite dev server on :5173 (logs to .tmp/)
+bash scripts/frontend-stop.sh      # stops frontend dev server
+```
+
+Or start/stop the full stack:
+
+```bash
+bash scripts/start-dev.sh
+bash scripts/stop-dev.sh
 ```
 
 ## Environment Variables
@@ -190,9 +197,9 @@ cd backend && pytest -m security             # security tests only
 cd backend && pytest -v -k "test_name"         # single test
 
 # E2E tests (requires PostgreSQL via Docker)
-bash run-e2e-tests.sh                          # run all E2E tests
-bash run-e2e-tests.sh --project=chromium       # single browser
-bash run-e2e-tests.sh e2e/lists.spec.ts        # single test file
+bash scripts/run-e2e-tests.sh                  # run all E2E tests
+bash scripts/run-e2e-tests.sh --project=chromium  # single browser
+bash scripts/run-e2e-tests.sh e2e/lists.spec.ts   # single test file
 
 # Smoke tests (post-deployment verification)
 python backend/smoke_test.py <BASE_URL> <REGISTRATION_KEY>

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# migrate_float_unit.sh
+# migrate-float-unit.sh
 #
 # Migration: Backup list_items, then change quantity from INTEGER to DOUBLE PRECISION,
 #            and add list_items.unit VARCHAR(20) with default 'pcs'.
@@ -16,7 +16,7 @@
 set -euo pipefail
 
 # ── Step 0: Navigate to backend/ ────────────────────────────────────────────
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../backend"
 COMPOSE_FILE="docker-compose.yml"
 
 # ── Arg parsing ─────────────────────────────────────────────────────────────
@@ -39,7 +39,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     --help)
       cat <<EOF
-Usage: bash migrate_float_unit.sh [OPTIONS]
+Usage: bash scripts/migrate-float-unit.sh [OPTIONS]
 
 Migrate list_items.quantity to DOUBLE PRECISION and add list_items.unit column.
 

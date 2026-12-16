@@ -1,9 +1,13 @@
 #!/bin/bash
 # CI startup script for backend — assumes PostgreSQL is already available
 # (e.g., GitHub Actions postgres service). No Docker checks.
-# Starts uvicorn directly without needing Docker.
+# Starts uvicorn in the foreground (CI manages the process lifecycle).
 
-cd "$(dirname "$0")"
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+BACKEND_DIR="$ROOT_DIR/backend"
+cd "$BACKEND_DIR"
 
 if [ ! -d "venv" ]; then
     echo "Creating virtual environment..."
@@ -18,4 +22,4 @@ if ! python -c "import fastapi" 2>/dev/null; then
 fi
 
 echo "Starting FastAPI server on http://localhost:8000"
-uvicorn main:app --host 0.0.0.0 --port 8000
+exec uvicorn main:app --host 0.0.0.0 --port 8000
