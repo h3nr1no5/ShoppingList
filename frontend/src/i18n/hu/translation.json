@@ -94,7 +94,12 @@
     "delete_item_title": "Elem törlése",
     "delete_item_confirm": "Biztosan törölni szeretnéd a \"{{itemName}}\" elemet? Ez a művelet nem vonható vissza.",
     "item_name_aria": "Elem neve",
-    "quantity_aria": "Mennyiség"
+    "quantity_aria": "Mennyiség",
+    "add_multiple_title": "Több elem hozzáadása",
+    "add_multiple_confirm": "{{count}} elem hozzáadása",
+    "detected_items": "{{count}} elem detektálva:",
+    "remove_item": "Eltávolítás: {{itemName}}",
+    "duplicate": "Duplikátum"
   },
   "share": {
     "share_list": "Lista megosztása",
