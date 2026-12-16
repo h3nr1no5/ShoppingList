@@ -7,10 +7,16 @@ Shopping list app with sharing. FastAPI backend + React/Vite frontend + PostgreS
 
 ## Quick Start
 ```bash
+# Full local stack (PostgreSQL + backend + frontend)
+bash start-dev.sh                # starts PostgreSQL, backend :8000, frontend :5173
+bash stop-dev.sh                 # stops backend, frontend, PostgreSQL
+
+# Or run each piece separately
 cd backend && bash run.sh        # venv + PostgreSQL + uvicorn on :8000
 cd backend && bash run.sh stop   # stops PostgreSQL container
 cd backend && bash stop.sh       # kills uvicorn
-cd frontend && bash run.sh       # installs deps + Vite dev server on :5173
+cd frontend && bash run.sh       # installs deps + Vite dev server on :5173 (foreground)
+cd frontend && bash stop.sh      # stops the frontend dev server
 ```
 
 > **Password reset (hidden):** Password reset UI is hidden — not in working state yet. Planned for future implementation. Backend endpoints remain; tests are skipped via `@pytest.mark.skip`.
@@ -121,6 +127,8 @@ Password reset UI is hidden — not in working state yet. Backend endpoints, aut
 - `frontend/src/hooks/useOfflineQueue.ts` — offline mutation queue hook
 - `frontend/e2e/` — Playwright E2E tests
 - `frontend/playwright.deploy.config.ts` — deployment-specific E2E config (no webServer, runs against deployed instance)
+- `start-dev.sh` — starts the full local stack (PostgreSQL + backend + frontend) in the background
+- `stop-dev.sh` — stops the full local stack (backend, frontend, PostgreSQL)
 - `run-e2e-tests.sh` — convenience script for local E2E tests
 - `.github/workflows/deploy-render-staging.yml` — Render staging deploy (push to `dev` or manual dispatch)
 - `.github/workflows/deploy-render-production.yml` — Render production deploy (push to `main` or manual dispatch, with rollback)
