@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import ItemForm from './ItemForm';
 
@@ -137,5 +137,140 @@ describe('ItemForm', () => {
 
       expect(quantityInput).toHaveValue('3.5');
     });
+  });
+});
+
+describe('Multi-item detection', () => {
+  const onSubmit = vi.fn();
+  const onSubmitMultiple = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    onSubmit.mockClear();
+    onSubmitMultiple.mockClear();
+  });
+
+  it('typing comma-separated text and submitting opens the confirmation modal', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+      target: { value: 'Apples, Bananas' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.getByText('Add Multiple Items')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onSubmitMultiple).not.toHaveBeenCalled();
+  });
+
+  it('a single item submission does NOT open the confirmation modal', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+      target: { value: 'Apples' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onSubmit).toHaveBeenCalledWith('Apples', 1, 'pcs');
+    expect(onSubmitMultiple).not.toHaveBeenCalled();
+  });
+
+  it('pasting multiline text opens the confirmation and does not fill the input', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    const input = screen.getByPlaceholderText('Add new item...');
+    fireEvent.paste(input, {
+      clipboardData: { getData: () => 'Apples\nBananas\nMilk' },
+    });
+
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(input).toHaveValue('');
+    expect(screen.getByText('Detected 3 items:')).toBeInTheDocument();
+  });
+
+  it('confirm adds multiple items using current quantity and unit', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+      target: { value: 'Apples, Bananas' },
+    });
+    fireEvent.change(screen.getByLabelText('Quantity'), {
+      target: { value: '2' },
+    });
+    fireEvent.change(screen.getByLabelText('Unit'), {
+      target: { value: 'kg' },
+    });
+
+    // Open the modal
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+    const modal = screen.getByRole('alertdialog');
+
+    // Adjust quantity of the first row
+    const qtyInput = within(modal).getByLabelText(/Quantity Apples/);
+    fireEvent.change(qtyInput, { target: { value: '3' } });
+
+    // Confirm
+    const addButton = within(modal).getByRole('button', { name: /add/i });
+    fireEvent.click(addButton);
+
+    expect(onSubmitMultiple).toHaveBeenCalledWith([
+      { name: 'Apples', quantity: 3, unit: 'kg' },
+      { name: 'Bananas', quantity: 2, unit: 'kg' },
+    ]);
+    // Input cleared after confirm
+    expect(screen.getByPlaceholderText('Add new item...')).toHaveValue('');
+  });
+
+  it('removing an item excludes it from the confirmation', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+      target: { value: 'Apples, Bananas' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    const modal = screen.getByRole('alertdialog');
+    const removeButtons = within(modal).getAllByRole('button', {
+      name: /remove apples/i,
+    });
+    fireEvent.click(removeButtons[0]);
+
+    const addButton = within(modal).getByRole('button', { name: /add/i });
+    fireEvent.click(addButton);
+
+    expect(onSubmitMultiple).toHaveBeenCalledWith([
+      { name: 'Bananas', quantity: 1, unit: 'pcs' },
+    ]);
+  });
+
+  it('cancelling keeps the typed text and does not submit', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+      target: { value: 'Apples, Bananas' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    const modal = screen.getByRole('alertdialog');
+    fireEvent.click(within(modal).getByRole('button', { name: /cancel/i }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Add new item...')).toHaveValue('Apples, Bananas');
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onSubmitMultiple).not.toHaveBeenCalled();
+  });
+
+  it('without onSubmitMultiple, comma text submits as a single item', () => {
+    render(<ItemForm onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+      target: { value: 'Apples, Bananas' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onSubmit).toHaveBeenCalledWith('Apples, Bananas', 1, 'pcs');
   });
 });

@@ -94,7 +94,12 @@
     "delete_item_title": "Delete Item",
     "delete_item_confirm": "Are you sure you want to delete \"{{itemName}}\"? This action cannot be undone.",
     "item_name_aria": "Item name",
-    "quantity_aria": "Quantity"
+    "quantity_aria": "Quantity",
+    "add_multiple_title": "Add Multiple Items",
+    "add_multiple_confirm": "Add {{count}} items",
+    "detected_items": "Detected {{count}} items:",
+    "remove_item": "Remove {{itemName}}",
+    "duplicate": "Duplicate"
   },
   "share": {
     "share_list": "Share List",

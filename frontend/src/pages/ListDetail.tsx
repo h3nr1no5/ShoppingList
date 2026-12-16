@@ -210,6 +210,86 @@ const ListDetail: React.FC = () => {
     }
   };
 
+  const handleAddItems = async (
+    items: Array<{ name: string; quantity: number; unit: string }>,
+  ): Promise<void> => {
+    if (!list) return;
+
+    // Defensive: skip anything already in the list (race-safe with the popup).
+    const existingNamesLower = new Set(
+      (list.items ?? []).map((item) => item.name.trim().toLowerCase()),
+    );
+    const toAdd = items.filter(
+      (item) => !existingNamesLower.has(item.name.trim().toLowerCase()),
+    );
+    if (toAdd.length === 0) return;
+
+    const currentLength = (list.items ?? []).length;
+
+    // Build optimistic temp items with incremental sort_order.
+    const tempItems = toAdd.map((item, i) => {
+      const tempId = `temp-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+      const newItem: ListItemType = {
+        id: tempId,
+        list_id: list.id,
+        name: item.name,
+        quantity: item.quantity,
+        unit: item.unit,
+        is_checked: false,
+        sort_order: currentLength + i,
+        created_at: new Date().toISOString(),
+      };
+      return { tempId, item: newItem };
+    });
+
+    // Optimistic UI update — append all temp items at once.
+    setList((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        items: [...(prev.items ?? []), ...tempItems.map((t) => t.item)],
+      };
+    });
+
+    // Fire API for each item concurrently, replace temp ID with real one on success,
+    // enqueue for offline sync on failure.
+    const results = await Promise.allSettled(
+      tempItems.map(({ tempId, item }) =>
+        apiClientNoRedirect
+          .post<ListItemType>(`/lists/${list.id}/items`, {
+            name: item.name,
+            quantity: item.quantity,
+            unit: item.unit,
+          })
+          .then((response) => ({ tempId, response })),
+      ),
+    );
+
+    results.forEach((result, i) => {
+      const tempId = tempItems[i].tempId;
+      if (result.status === 'fulfilled') {
+        setList((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            items: (prev.items ?? []).map((it) =>
+              it.id === tempId ? result.value.response.data : it,
+            ),
+          };
+        });
+      } else {
+        console.error('Failed to add item:', toAdd[i].name, result.reason);
+        enqueue({
+          type: 'add',
+          tempId,
+          name: toAdd[i].name,
+          quantity: toAdd[i].quantity,
+          unit: toAdd[i].unit,
+        });
+      }
+    });
+  };
+
   const handleToggleItem = async (
     itemId: string,
     isChecked: boolean
@@ -408,7 +488,11 @@ const ListDetail: React.FC = () => {
         )}
 
         <div className="items-list">
-          <ItemForm onSubmit={handleAddItem} />
+          <ItemForm
+          onSubmit={handleAddItem}
+          onSubmitMultiple={handleAddItems}
+          existingItemNames={(list.items ?? []).map((item) => item.name)}
+        />
 
           {(list.items ?? []).length === 0 ? (
             <div className="empty-state">
