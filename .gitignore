@@ -40,3 +40,6 @@ notes
 
 # db
 *.sql
+
+# Local runtime logs/pids
+.tmp/

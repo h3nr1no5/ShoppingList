@@ -20,8 +20,8 @@ npm install
 
 # Start development server
 npm run dev
-# Or use the run script:
-bash run.sh
+# Or use the start script (background, logs to .tmp/frontend.log):
+bash ../scripts/frontend-start.sh
 ```
 
 The frontend runs on **http://localhost:5173**
@@ -66,7 +66,7 @@ cd frontend && npx playwright test
 Or use the convenience script from the project root:
 
 ```bash
-bash run-e2e-tests.sh
+bash scripts/run-e2e-tests.sh
 ```
 
 This script starts PostgreSQL, installs dependencies, and runs the E2E tests.

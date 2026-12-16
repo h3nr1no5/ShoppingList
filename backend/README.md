@@ -13,8 +13,7 @@ FastAPI backend with JWT authentication, PostgreSQL database, and shopping list 
 ### Local Development
 
 ```bash
-cd backend
-bash run.sh
+bash scripts/backend-start.sh
 ```
 
 This script will:
@@ -24,13 +23,13 @@ This script will:
 3. Copy `.env.example` to `.env` if no `.env` file exists
 4. Start a PostgreSQL container using Docker Compose
 5. Wait for PostgreSQL to be ready
-6. Start the FastAPI server on `http://localhost:8000`
+6. Start the FastAPI server on `http://localhost:8000` in the background (logs to `.tmp/backend.log`)
 
-To stop the PostgreSQL container:
+To stop the backend (and optionally PostgreSQL):
 
 ```bash
-cd backend
-bash run.sh stop
+bash scripts/backend-stop.sh        # stop backend only
+bash scripts/backend-stop.sh --db   # also stop PostgreSQL container
 ```
 
 Alternatively, you can run the server directly with uvicorn:
@@ -187,7 +186,7 @@ backend/
 ├── requirements.txt # Python dependencies
 ├── run.sh          # Local development script
 ├── stop.sh         # Stop the development server
-├── ci-run.sh       # CI startup script (starts PostgreSQL, runs tests)
+├── (scripts moved to ../scripts/)
 ├── smoke_test.py   # Post-deployment smoke tests
 └── docker-compose.yml  # PostgreSQL container
 ```
