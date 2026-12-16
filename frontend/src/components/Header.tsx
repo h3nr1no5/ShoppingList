@@ -74,7 +74,7 @@ const Header: React.FC<HeaderProps> = ({ progress, showCheckedToggle }) => {
     <header className="header">
       <div className="header-container">
         <div className="header-left">
-          <Link to="/" className="logo" onClick={closeMenu}>
+          <Link to="/" className={`logo${status === 'disconnected' ? ' is-offline' : ''}`} onClick={closeMenu}>
             <span className="logo-icon" aria-hidden="true">🛒</span>
             {status === 'disconnected' && (
               <span className="offline-badge" aria-hidden="true">
