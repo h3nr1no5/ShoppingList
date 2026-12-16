@@ -7,6 +7,7 @@ import { useApiHealthContext } from '../context/useApiHealthContext';
 import { type ShoppingList, type ListItem as ListItemType } from '../types';
 import apiClient, { generateShareLink, apiClientNoRedirect } from '../api/client';
 import { useOfflineQueue } from '../hooks/useOfflineQueue';
+import { useShowChecked } from '../hooks/useShowChecked';
 import Header from '../components/Header';
 import ListItem from '../components/ListItem';
 import ItemForm from '../components/ItemForm';
@@ -27,10 +28,7 @@ const ListDetail: React.FC = () => {
 
   // Preferred filter: remembered in localStorage; default = show all (true)
   // NOTE: must be before the early returns below (rules of hooks)
-  const [showChecked, setShowChecked] = useState<boolean>(() => {
-    const stored = localStorage.getItem('showCheckedItems');
-    return stored === null ? true : stored === 'true';
-  });
+  const [showChecked, setShowChecked] = useShowChecked();
   const initialFetchDone = useRef(false);
   const prevConnectedRef = useRef(isConnected);
   const syncAttemptedRef = useRef(false);
@@ -459,8 +457,7 @@ const ListDetail: React.FC = () => {
   const progressLabel = t('list.checked_progress', { checkedCount, totalCount });
 
   const handleToggleShowChecked = (v: boolean) => {
-    setShowChecked(v);
-    localStorage.setItem('showCheckedItems', String(v));
+    setShowChecked(v); // hook persists to localStorage
   };
 
   // Items visible under the current filter:
