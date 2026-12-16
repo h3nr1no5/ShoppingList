@@ -166,7 +166,21 @@ const Header: React.FC<HeaderProps> = ({ progress, showCheckedToggle }) => {
             onClick={closeMenu}
             aria-label={t('nav.close_menu')}
           >
-            ×
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M5 5L19 19M19 5L5 19"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
           </button>
         </div>
         <div className="nav-mobile-items">
