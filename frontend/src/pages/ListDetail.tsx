@@ -8,6 +8,7 @@ import { type ShoppingList, type ListItem as ListItemType } from '../types';
 import apiClient, { generateShareLink, apiClientNoRedirect } from '../api/client';
 import { useOfflineQueue } from '../hooks/useOfflineQueue';
 import { useShowChecked } from '../hooks/useShowChecked';
+import { useSortAlpha } from '../hooks/useSortAlpha';
 import Header from '../components/Header';
 import ListItem from '../components/ListItem';
 import ItemForm from '../components/ItemForm';
@@ -29,6 +30,7 @@ const ListDetail: React.FC = () => {
   // Preferred filter: remembered in localStorage; default = show all (true)
   // NOTE: must be before the early returns below (rules of hooks)
   const [showChecked, setShowChecked] = useShowChecked();
+  const [sortAlpha, setSortAlpha] = useSortAlpha();
   const initialFetchDone = useRef(false);
   const prevConnectedRef = useRef(isConnected);
   const syncAttemptedRef = useRef(false);
@@ -465,13 +467,18 @@ const ListDetail: React.FC = () => {
   //   showChecked=false → only unchecked items are visible
   const visibleItems = (list.items ?? [])
     .filter((item) => showChecked || !item.is_checked)
-    .sort((a, b) => a.sort_order - b.sort_order);
+    .sort((a, b) =>
+      sortAlpha
+        ? a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+        : a.sort_order - b.sort_order
+    );
 
   return (
     <div className="page">
       <Header
         progress={{ checked: checkedCount, total: totalCount, label: progressLabel }}
         showCheckedToggle={{ checked: showChecked, onToggle: handleToggleShowChecked }}
+        sortAlphaToggle={{ checked: sortAlpha, onToggle: setSortAlpha }}
       />
       <main className="main">
         <div className="page-header page-header--compact">
