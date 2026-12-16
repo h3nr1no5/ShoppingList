@@ -204,11 +204,6 @@ body {
 .offline-badge svg { width: 10px; height: 10px; display: block; }
 .offline-badge svg path { fill: #111827; }
 
-.logo.is-offline .logo-icon {
-  opacity: .5;
-  filter: grayscale(.35);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .logo-icon { transition: none !important; }
   .offline-badge { animation: none !important; }
