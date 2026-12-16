@@ -24,6 +24,13 @@ const ListDetail: React.FC = () => {
   const [loadingList, setLoadingList] = useState(true);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
+
+  // Preferred filter: remembered in localStorage; default = show all (true)
+  // NOTE: must be before the early returns below (rules of hooks)
+  const [showChecked, setShowChecked] = useState<boolean>(() => {
+    const stored = localStorage.getItem('showCheckedItems');
+    return stored === null ? true : stored === 'true';
+  });
   const initialFetchDone = useRef(false);
   const prevConnectedRef = useRef(isConnected);
   const syncAttemptedRef = useRef(false);
@@ -451,9 +458,24 @@ const ListDetail: React.FC = () => {
   const totalCount = (list.items ?? []).length;
   const progressLabel = t('list.checked_progress', { checkedCount, totalCount });
 
+  const handleToggleShowChecked = (v: boolean) => {
+    setShowChecked(v);
+    localStorage.setItem('showCheckedItems', String(v));
+  };
+
+  // Items visible under the current filter:
+  //   showChecked=true → everything (checked + unchecked) is visible
+  //   showChecked=false → only unchecked items are visible
+  const visibleItems = (list.items ?? [])
+    .filter((item) => showChecked || !item.is_checked)
+    .sort((a, b) => a.sort_order - b.sort_order);
+
   return (
     <div className="page">
-      <Header progress={{ checked: checkedCount, total: totalCount, label: progressLabel }} />
+      <Header
+        progress={{ checked: checkedCount, total: totalCount, label: progressLabel }}
+        showCheckedToggle={{ checked: showChecked, onToggle: handleToggleShowChecked }}
+      />
       <main className="main">
         <div className="page-header page-header--compact">
           <button onClick={() => navigate('/')} className="btn btn-back">
@@ -499,10 +521,20 @@ const ListDetail: React.FC = () => {
               <p>{t('item.no_items')}</p>
               <p>{t('item.add_first_item')}</p>
             </div>
+          ) : !showChecked && visibleItems.length === 0 ? (
+            /* All items are checked and filter is "show unchecked only" */
+            <div className="empty-state">
+              <p>{t('list.all_checked')}</p>
+              <p>{t('item.add_first_item')}</p>
+              <button
+                onClick={() => handleToggleShowChecked(true)}
+                className="btn btn-link">
+                {t('list.show_all')}
+              </button>
+            </div>
           ) : (
-            (list.items ?? [])
-              .sort((a, b) => a.sort_order - b.sort_order)
-              .map((item) => (
+            <>
+              {visibleItems.map((item) => (
                 <ListItem
                   key={item.id}
                   item={item}
@@ -510,7 +542,8 @@ const ListDetail: React.FC = () => {
                   onDelete={handleDeleteItem}
                   onEdit={handleEditItem}
                 />
-              ))
+              ))}
+            </>
           )}
         </div>
 

@@ -40,7 +40,7 @@
     "register": "Register",
     "enter_invite_code": "Enter invite code",
     "email_placeholder": "you@example.com",
-    "password_placeholder": "••••••••",
+    "password_placeholder": "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022",
     "forgot_password": "Forgot Password?",
     "forgot_password_instructions": "Enter your email address and we'll send you a link to reset your password.",
     "send_reset_link": "Send Reset Link",
@@ -64,7 +64,7 @@
     "create_first_list": "Create your first list to get started!",
     "edit_list_name": "Edit list name",
     "share": "Share",
-    "back_arrow": "← Back",
+    "back_arrow": "\u2190 Back",
     "items_count": "{{checkedCount}}/{{itemCount}} items",
     "checked_progress": "{{checkedCount}} of {{totalCount}}",
     "shared_list_badge": "Shared List",
@@ -74,7 +74,10 @@
     "create_list": "Create List",
     "list_name": "List Name",
     "enter_list_name": "Enter list name",
-    "loading_list": "Loading list..."
+    "loading_list": "Loading list...",
+    "show_checked": "Show checked",
+    "show_all": "Show all",
+    "all_checked": "All items are checked."
   },
   "item": {
     "add_new_item": "Add new item...",

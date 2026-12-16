@@ -15,9 +15,16 @@ interface HeaderProgress {
 
 interface HeaderProps {
   progress?: HeaderProgress;
+  /** When provided, renders a "show checked items" toggle in the navbar */
+  showCheckedToggle?: {
+    /** Currently checked state (persisted by the caller) */
+    checked: boolean;
+    /** Called when the user toggles the checkbox */
+    onToggle: (checked: boolean) => void;
+  };
 }
 
-const Header: React.FC<HeaderProps> = ({ progress }) => {
+const Header: React.FC<HeaderProps> = ({ progress, showCheckedToggle }) => {
   const { t } = useTranslation();
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
@@ -68,21 +75,13 @@ const Header: React.FC<HeaderProps> = ({ progress }) => {
       <div className="header-container">
         <div className="header-left">
           <Link to="/" className="logo" onClick={closeMenu}>
-            <span className="logo-icon">🛒</span>
-            <span className="logo-text">{t('nav.shopping_list')}</span>
+            <span className="logo-icon" aria-hidden="true">🛒</span>
+            {status === 'disconnected' && (
+              <span className="offline-badge" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M805-69 411-463q-54 13-99.5 42T232-357l-63-63q37-37 76.5-65t94.5-50L229-646q-47 23-89 54.5T63-526L0-589q36-37 77-69t84-55l-92-92 43-43 736 736-43 43Zm-325-58q-36 0-63-27t-27-63q0-36 27-63t63-27q36 0 63 27t27 63q0 36-27 63t-63 27Zm248-230q-33-32-60-51.5T599-447L486-560q95 2 167.5 39T791-420l-63 63Zm169-169q-88-84-192.5-134T480-710q-37 0-71 4.5T352-693l-73-73q44-16 95.5-25t105.5-9q140 0 263.5 58T960-589l-63 63Z"/></svg>
+              </span>
+            )}
           </Link>
-
-          {/* Status dot - always visible in header, including mobile */}
-          {status !== 'checking' && (
-            <div
-              className="connection-status"
-              title={status === 'connected' ? t('nav.api_connected') : t('nav.api_disconnected')}
-              role="status"
-              aria-live="polite"
-            >
-              <span className={`status-dot ${status === 'connected' ? 'connected' : 'pulse'}`} />
-            </div>
-          )}
 
           {progress && (
             <div className="header-progress">
@@ -94,6 +93,18 @@ const Header: React.FC<HeaderProps> = ({ progress }) => {
                 showValue={false}
               />
             </div>
+          )}
+
+          {showCheckedToggle && (
+            <label className="show-checked-toggle">
+              <input
+                type="checkbox"
+                checked={showCheckedToggle.checked}
+                onChange={(e) => showCheckedToggle.onToggle(e.target.checked)}
+                aria-label={t('list.show_checked')}
+              />
+              <span>{t('list.show_checked')}</span>
+            </label>
           )}
         </div>
 
