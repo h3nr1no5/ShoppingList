@@ -22,9 +22,14 @@ interface HeaderProps {
     /** Called when the user toggles the checkbox */
     onToggle: (checked: boolean) => void;
   };
+  /** When provided, renders an "A-Z sort" toggle in the menu */
+  sortAlphaToggle?: {
+    checked: boolean;
+    onToggle: (checked: boolean) => void;
+  };
 }
 
-const Header: React.FC<HeaderProps> = ({ progress, showCheckedToggle }) => {
+const Header: React.FC<HeaderProps> = ({ progress, showCheckedToggle, sortAlphaToggle }) => {
   const { t } = useTranslation();
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
@@ -110,6 +115,17 @@ const Header: React.FC<HeaderProps> = ({ progress, showCheckedToggle }) => {
 
         {/* Desktop nav — hidden on mobile via CSS */}
         <nav className="nav">
+          {sortAlphaToggle && (
+            <label className="show-checked-toggle">
+              <input
+                type="checkbox"
+                checked={sortAlphaToggle.checked}
+                onChange={(e) => sortAlphaToggle.onToggle(e.target.checked)}
+                aria-label={t('list.sort_a_z')}
+              />
+              <span>{t('list.sort_a_z')}</span>
+            </label>
+          )}
           <LanguageToggle />
           <ThemeToggle />
           {isAuthenticated ? (
@@ -184,6 +200,17 @@ const Header: React.FC<HeaderProps> = ({ progress, showCheckedToggle }) => {
           </button>
         </div>
         <div className="nav-mobile-items">
+          {sortAlphaToggle && (
+            <label className="show-checked-toggle">
+              <input
+                type="checkbox"
+                checked={sortAlphaToggle.checked}
+                onChange={(e) => sortAlphaToggle.onToggle(e.target.checked)}
+                aria-label={t('list.sort_a_z')}
+              />
+              <span>{t('list.sort_a_z')}</span>
+            </label>
+          )}
           <div className="mobile-toggle-row">
             <LanguageToggle />
             <ThemeToggle />
