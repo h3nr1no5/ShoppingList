@@ -1210,7 +1210,7 @@ body {
   height: 100dvh;
   background-color: var(--bg-primary);
   z-index: 101;
-  padding: calc(var(--spacing-xl) + env(safe-area-inset-top, 0px)) var(--spacing-lg) var(--spacing-lg);
+  padding: max(var(--spacing-md), env(safe-area-inset-top)) var(--spacing-lg) var(--spacing-lg);
   box-shadow: var(--shadow-lg);
   transform: translateX(100%);
   transition: transform var(--transition-normal);
@@ -1240,7 +1240,6 @@ body {
 .nav-mobile-close {
   background: none;
   border: none;
-  font-size: 24px;
   cursor: pointer;
   color: var(--text-secondary);
   min-width: var(--touch-target, 44px);
@@ -1249,11 +1248,34 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-.nav-mobile-close:hover {
+.nav-mobile-close svg {
+  display: block;
+  transition: transform var(--transition-normal);
+}
+
+.nav-mobile-close:hover,
+.nav-mobile-close:focus-visible {
   background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.nav-mobile-close:hover svg,
+.nav-mobile-close:focus-visible svg {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-mobile-close svg {
+    transition: none;
+  }
+
+  .nav-mobile-close:hover svg,
+  .nav-mobile-close:focus-visible svg {
+    transform: none;
+  }
 }
 
 .nav-mobile-items {
