@@ -644,17 +644,22 @@ body {
   color: var(--color-warning-text);
 }
 
-/* Progress (compact ring, sticky below header) */
-.list-progress {
-  position: sticky;
-  top: calc(57px + max(var(--spacing-md), env(safe-area-inset-top, 0px)));
-  z-index: 90;
-  margin-bottom: var(--spacing-md);
-  padding: 8px 12px;
-  background-color: var(--bg-primary);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-sm);
+/* Progress ring (also used in navbar) */
+.header-progress {
+  display: flex;
+  align-items: center;
+  margin-left: var(--spacing-xs);
+  flex-shrink: 0;
+}
+
+.header-progress .progress-ring,
+.header-progress .progress-ring-svg {
+  width: 36px;
+  height: 36px;
+}
+
+.header-progress .progress-ring-value {
+  font-size: 11px;
 }
 
 .progress-ring-row {

@@ -12,7 +12,6 @@ import ListItem from '../components/ListItem';
 import ItemForm from '../components/ItemForm';
 import ListForm from '../components/ListForm';
 import ShareModal from '../components/ShareModal';
-import ProgressRing from '../components/ProgressRing';
 
 const ListDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -370,10 +369,11 @@ const ListDetail: React.FC = () => {
 
   const checkedCount = (list.items ?? []).filter((item) => item.is_checked).length;
   const totalCount = (list.items ?? []).length;
+  const progressLabel = t('list.checked_progress', { checkedCount, totalCount });
 
   return (
     <div className="page">
-      <Header />
+      <Header progress={{ checked: checkedCount, total: totalCount, label: progressLabel }} />
       <main className="main">
         <div className="page-header page-header--compact">
           <button onClick={() => navigate('/')} className="btn btn-back">
@@ -387,14 +387,6 @@ const ListDetail: React.FC = () => {
           >
             {t('list.share')}
           </button>
-        </div>
-
-        <div className="list-progress">
-          <ProgressRing
-            checked={checkedCount}
-            total={totalCount}
-            label={t('list.checked_progress', { checkedCount, totalCount })}
-          />
         </div>
 
         {showEditForm ? (

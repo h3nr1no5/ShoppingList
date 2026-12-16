@@ -9,7 +9,6 @@ import { useOfflineQueue } from '../hooks/useOfflineQueue';
 import Header from '../components/Header';
 import ListItem from '../components/ListItem';
 import ItemForm from '../components/ItemForm';
-import ProgressRing from '../components/ProgressRing';
 
 const SharedList: React.FC = () => {
   const { shareCode } = useParams<{ shareCode: string }>();
@@ -354,22 +353,15 @@ const handleEditItem = async (itemId: string, name: string, quantity: number, un
 
   const checkedCount = (list.items ?? []).filter((item) => item.is_checked).length;
   const totalCount = (list.items ?? []).length;
+  const progressLabel = t('list.checked_progress', { checkedCount, totalCount });
 
   return (
     <div className="page">
-      <Header />
+      <Header progress={{ checked: checkedCount, total: totalCount, label: progressLabel }} />
       <main className="main">
         <div className="page-header">
           <h1 className="page-title">{list.name}</h1>
           <span className="badge badge-shared">{t('list.shared_list_badge')}</span>
-        </div>
-
-        <div className="list-progress">
-          <ProgressRing
-            checked={checkedCount}
-            total={totalCount}
-            label={t('list.checked_progress', { checkedCount, totalCount })}
-          />
         </div>
 
         <div className="items-list">
