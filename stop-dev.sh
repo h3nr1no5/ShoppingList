@@ -1,7 +1,7 @@
 #!/bin/bash
 # Stop the full Shopping List app (backend + frontend + PostgreSQL).
 #
-# Usage: ./stop.sh
+# Usage: ./stop-dev.sh
 
 set -u
 

@@ -2,8 +2,8 @@
 # Start the full Shopping List app for local development:
 # PostgreSQL (docker compose) + FastAPI backend (:8000) + Vite frontend (:5173).
 #
-# Usage: ./start.sh
-# Stop with: ./stop.sh
+# Usage: ./start-dev.sh
+# Stop with: ./stop-dev.sh
 
 set -u
 
@@ -129,4 +129,4 @@ echo "  Backend:  http://localhost:8000"
 echo "  Frontend: http://localhost:5173"
 echo "  Logs:     $BACKEND_LOG"
 echo "            $FRONTEND_LOG"
-echo "Stop with: bash \"$ROOT_DIR/stop.sh\""
+echo "Stop with: bash \"$ROOT_DIR/stop-dev.sh\""
