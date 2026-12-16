@@ -644,34 +644,65 @@ body {
   color: var(--color-warning-text);
 }
 
-/* Progress Bar */
+/* Progress (compact ring, sticky below header) */
 .list-progress {
-  margin-bottom: var(--spacing-lg);
-  padding: var(--spacing-md);
+  position: sticky;
+  top: calc(57px + max(var(--spacing-md), env(safe-area-inset-top, 0px)));
+  z-index: 90;
+  margin-bottom: var(--spacing-md);
+  padding: 8px 12px;
   background-color: var(--bg-primary);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
 }
 
-.list-progress span {
+.progress-ring-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.progress-ring {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.progress-ring-svg {
   display: block;
-  margin-bottom: var(--spacing-sm);
+}
+
+.progress-ring-track {
+  stroke: var(--bg-tertiary);
+}
+
+.progress-ring-fill {
+  stroke: var(--color-primary);
+  transition: stroke-dashoffset var(--transition-normal), stroke var(--transition-normal);
+}
+
+.progress-ring.is-complete .progress-ring-fill {
+  stroke: var(--color-success);
+}
+
+.progress-ring-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.progress-ring-label {
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
-}
-
-.progress-bar {
-  height: 8px;
-  background-color: var(--bg-tertiary);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  background-color: var(--color-primary);
-  border-radius: var(--radius-full);
-  transition: width var(--transition-normal);
+  line-height: 1.3;
 }
 
 /* Lists Grid */

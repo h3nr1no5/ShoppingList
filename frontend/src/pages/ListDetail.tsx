@@ -12,6 +12,7 @@ import ListItem from '../components/ListItem';
 import ItemForm from '../components/ItemForm';
 import ListForm from '../components/ListForm';
 import ShareModal from '../components/ShareModal';
+import ProgressRing from '../components/ProgressRing';
 
 const ListDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -388,6 +389,14 @@ const ListDetail: React.FC = () => {
           </button>
         </div>
 
+        <div className="list-progress">
+          <ProgressRing
+            checked={checkedCount}
+            total={totalCount}
+            label={t('list.checked_progress', { checkedCount, totalCount })}
+          />
+        </div>
+
         {showEditForm ? (
           <div className="card form-card">
             <ListForm
@@ -405,20 +414,6 @@ const ListDetail: React.FC = () => {
             {t('list.edit_list_name')}
           </button>
         )}
-
-        <div className="list-progress">
-          <span>
-            {t('list.checked_progress', { checkedCount, totalCount })}
-          </span>
-          {totalCount > 0 && (
-            <div className="progress-bar">
-              <div
-                className="progress-fill"
-                style={{ width: `${(checkedCount / totalCount) * 100}%` }}
-              ></div>
-            </div>
-          )}
-        </div>
 
         <div className="items-list">
           <ItemForm onSubmit={handleAddItem} />
