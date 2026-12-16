@@ -193,6 +193,8 @@ body {
   color: var(--text-secondary);
   cursor: pointer;
   user-select: none;
+  flex-shrink: 0;
+  white-space: nowrap;
   transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 .show-checked-toggle:hover {
@@ -243,13 +245,12 @@ body {
 }
 
 @media (max-width: 640px) {
-  /* Compact chip: box only, no label text */
+  /* Compact chip: keep the label, just tighten spacing so it fits next
+     to the progress ring and hamburger on small screens */
   .show-checked-toggle {
-    padding: 0 8px;
-    gap: 0;
-  }
-  .show-checked-toggle > span {
-    display: none;
+    padding: 0 10px 0 8px;
+    gap: 5px;
+    font-size: 12px;
   }
 }
 
