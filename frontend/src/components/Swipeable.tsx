@@ -7,18 +7,22 @@ interface SwipeableProps {
   className?: string;
 }
 
+// Horizontal distance required to commit a swipe action
+const SWIPE_THRESHOLD = 80;
+// Decision window before the gesture axis is committed (iOS ~10pt / Android ~8dp conventions)
+const AXIS_SLOP = 10;
+
 const Swipeable: React.FC<SwipeableProps> = ({ children, onSwipe, onSwipeRight, className = '' }) => {
   const startX = useRef(0);
-  const currentX = useRef(0);
+  const startY = useRef(0);
   const isDragging = useRef(false);
-  const contentRef = useRef<HTMLDivElement>(null);
   const translateXRef = useRef(0);
   const hasUnmountedRef = useRef(false);
+  // 'x' = horizontal swipe, 'y' = vertical scroll, null = not decided yet (decided once per gesture)
+  const axisLock = useRef<'x' | 'y' | null>(null);
   const [translateX, setTranslateX] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const [isSwiped, setIsSwiped] = useState(false);
-
-  const SWIPE_THRESHOLD = 80;
 
   // Track unmount to prevent state updates after component is unmounted
   useEffect(() => {
@@ -33,11 +37,14 @@ const Swipeable: React.FC<SwipeableProps> = ({ children, onSwipe, onSwipeRight, 
     translateXRef.current = 0;
     setIsSwiping(false);
     setIsSwiped(false);
+    axisLock.current = null;
   }, []);
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     if (e.touches.length === 1) {
       startX.current = e.touches[0].clientX;
+      startY.current = e.touches[0].clientY;
+      axisLock.current = null; // fresh decision each gesture
       isDragging.current = true;
     }
   }, []);
@@ -45,11 +52,21 @@ const Swipeable: React.FC<SwipeableProps> = ({ children, onSwipe, onSwipeRight, 
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
     if (!isDragging.current) return;
 
-    currentX.current = e.touches[0].clientX;
-    const diff = startX.current - currentX.current;
+    const deltaX = Math.abs(e.touches[0].clientX - startX.current);
+    const deltaY = Math.abs(e.touches[0].clientY - startY.current);
 
-    // Allow both left swipe (negative diff) and right swipe (positive diff)
-    // Limit the absolute value to 100px
+    // Commit the axis once per gesture; ignore drift inside the slop window
+    if (axisLock.current === null) {
+      if (deltaY > AXIS_SLOP && deltaY > deltaX) axisLock.current = 'y';
+      else if (deltaX > AXIS_SLOP && deltaX > deltaY) axisLock.current = 'x';
+      else return;
+    }
+
+    // Vertical scroll: ignore ALL horizontal drift
+    if (axisLock.current === 'y') return;
+
+    // Horizontal swipe: existing behavior, clamped to 100px
+    const diff = startX.current - e.touches[0].clientX;
     const clampedDiff = Math.min(Math.abs(diff), 100);
     if (diff > 0) {
       // Left swipe (negative translateX)
@@ -67,6 +84,13 @@ const Swipeable: React.FC<SwipeableProps> = ({ children, onSwipe, onSwipeRight, 
   const handleTouchEnd = useCallback(() => {
     if (!isDragging.current) return;
     isDragging.current = false;
+
+    // A tap (no movement beyond the slop) or a vertical scroll must never
+    // trigger a swipe action — just reset (also closes an already-open swipe)
+    if (axisLock.current === null || axisLock.current === 'y') {
+      resetSwipe();
+      return;
+    }
 
     const currentTranslateX = translateXRef.current;
 
@@ -120,7 +144,6 @@ const Swipeable: React.FC<SwipeableProps> = ({ children, onSwipe, onSwipeRight, 
       <div className="swipeable-edit-bg" aria-hidden="true">✏️</div>
       <div className="swipeable-delete-bg" aria-hidden="true">🗑️</div>
       <div
-        ref={contentRef}
         className={`swipeable-content ${isSwiping ? 'swiping' : ''}`}
         style={{ transform: translateX !== 0 ? `translateX(${translateX}px)` : undefined }}
         onTouchStart={handleTouchStart}
