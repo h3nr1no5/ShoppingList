@@ -6,6 +6,8 @@ import { useToastContext } from '../context/useToastContext';
 import { useApiHealthContext } from '../context/useApiHealthContext';
 import apiClient, { apiClientNoRedirect } from '../api/client';
 import { useOfflineQueue } from '../hooks/useOfflineQueue';
+import { useShowChecked } from '../hooks/useShowChecked';
+import { useSortAlpha } from '../hooks/useSortAlpha';
 import Header from '../components/Header';
 import ListItem from '../components/ListItem';
 import ItemForm from '../components/ItemForm';
@@ -16,6 +18,11 @@ const SharedList: React.FC = () => {
   const [list, setList] = useState<ShoppingList | null>(null);
   const [loadingList, setLoadingList] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Show-checked filter, shared with ListDetail (same localStorage key)
+  // NOTE: must be before the early returns below (rules of hooks)
+  const [showChecked, setShowChecked] = useShowChecked();
+  const [sortAlpha, setSortAlpha] = useSortAlpha();
   const initialFetchDone = useRef(false);
   const prevConnectedRef = useRef(isConnected);
   const syncAttemptedRef = useRef(false);
@@ -355,9 +362,21 @@ const handleEditItem = async (itemId: string, name: string, quantity: number, un
   const totalCount = (list.items ?? []).length;
   const progressLabel = t('list.checked_progress', { checkedCount, totalCount });
 
+  const visibleItems = (list.items ?? [])
+    .filter((item) => showChecked || !item.is_checked)
+    .sort((a, b) =>
+      sortAlpha
+        ? a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+        : a.sort_order - b.sort_order
+    );
+
   return (
     <div className="page">
-      <Header progress={{ checked: checkedCount, total: totalCount, label: progressLabel }} />
+      <Header
+        progress={{ checked: checkedCount, total: totalCount, label: progressLabel }}
+        showCheckedToggle={{ checked: showChecked, onToggle: setShowChecked }}
+        sortAlphaToggle={{ checked: sortAlpha, onToggle: setSortAlpha }}
+      />
       <main className="main">
         <div className="page-header">
           <h1 className="page-title">{list.name}</h1>
@@ -372,10 +391,20 @@ const handleEditItem = async (itemId: string, name: string, quantity: number, un
               <p>{t('item.no_items')}</p>
               <p>{t('item.add_first_item')}</p>
             </div>
+          ) : !showChecked && visibleItems.length === 0 ? (
+            /* All items are checked and filter is "show unchecked only" */
+            <div className="empty-state">
+              <p>{t('list.all_checked')}</p>
+              <p>{t('item.add_first_item')}</p>
+              <button
+                onClick={() => setShowChecked(true)}
+                className="btn btn-link">
+                {t('list.show_all')}
+              </button>
+            </div>
           ) : (
-            (list.items ?? [])
-              .sort((a, b) => a.sort_order - b.sort_order)
-              .map((item) => (
+            <>
+              {visibleItems.map((item) => (
                 <ListItem
                   key={item.id}
                   item={item}
@@ -383,7 +412,8 @@ const handleEditItem = async (itemId: string, name: string, quantity: number, un
                   onDelete={handleDeleteItem}
                   onEdit={handleEditItem}
                 />
-              ))
+              ))}
+            </>
           )}
         </div>
       </main>
