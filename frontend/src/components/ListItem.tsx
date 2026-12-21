@@ -84,7 +84,8 @@ const ListItem: React.FC<ListItemProps> = ({ item, onToggle, onDelete, onEdit })
   const handleSave = (): void => {
     if (editName.trim() && editQuantity >= 0.1 && editQuantity <= 9999) {
       const finalUnit = coerceUnit(editUnit);
-      onEdit(item.id, editName.trim(), editQuantity, finalUnit);
+      // Collapse whitespace so pasted newlines don't end up in the name.
+      onEdit(item.id, editName.trim().replace(/\s+/g, ' '), editQuantity, finalUnit);
       setIsEditing(false);
     }
   };

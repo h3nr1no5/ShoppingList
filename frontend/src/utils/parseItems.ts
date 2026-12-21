@@ -109,8 +109,10 @@ function cleanupName(name: string): string {
   return name
     .replace(/\s+/g, ' ')
     .trim()
-    // "3 ek. kakaópor" leaves ". kakaópor" after extracting "3 ek".
+    // "3 ek. kakaópor" leaves ". kakaópor" after extracting "3 ek";
+    // "Salt,500g" leaves "Salt," after extracting "500g".
     .replace(/^[.,;:·]+\s*/, '')
+    .replace(/\s*[.,;:·]+$/, '')
     .trim()
     .replace(/^of\s+/i, '');
 }
@@ -187,14 +189,4 @@ export function parseItemEntries(input: string): ParsedItemEntry[] {
   }
 
   return entries;
-}
-
-/**
- * Name-only convenience wrapper around {@link parseItemEntries}.
- *
- * @param input Raw text pasted or typed into the add-item field.
- * @returns Ordered list of distinct item names.
- */
-export function parseItemNames(input: string): string[] {
-  return parseItemEntries(input).map((entry) => entry.name);
 }

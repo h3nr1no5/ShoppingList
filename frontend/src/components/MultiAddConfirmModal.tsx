@@ -1,15 +1,8 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UNIT_OPTIONS } from '../constants';
+import type { DetectedItem, SubmitMultipleItem } from './ItemForm';
 import './MultiAddConfirmModal.css';
-
-export interface DetectedItem {
-  name: string;
-  quantity: number;
-  unit: string;
-  isDuplicate: boolean;
-  isChecked?: boolean;
-}
 
 interface MultiAddConfirmModalProps {
   isOpen: boolean;
@@ -17,7 +10,7 @@ interface MultiAddConfirmModalProps {
   onQuantityChange: (index: number, quantity: number) => void;
   onUnitChange: (index: number, unit: string) => void;
   onRemove: (index: number) => void;
-  onConfirm: (items: Array<{ name: string; quantity: number; unit: string; isChecked?: boolean }>) => void;
+  onConfirm: (items: SubmitMultipleItem[]) => void;
   onCancel: () => void;
 }
 

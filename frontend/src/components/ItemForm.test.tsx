@@ -410,4 +410,16 @@ describe('Multi-item detection', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(onSubmit).toHaveBeenCalledWith('Apples, Bananas', 1, 'pcs');
   });
+
+  it('without onSubmitMultiple, pasted newlines are collapsed in the single-item name', () => {
+    render(<ItemForm onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+      target: { value: 'milk\neggs' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onSubmit).toHaveBeenCalledWith('milk eggs', 1, 'pcs');
+  });
 });

@@ -103,9 +103,10 @@ const ItemForm: React.FC<ItemFormProps> = ({
         openMultiConfirm(entries);
       } else {
         // Keep legacy behavior: without bulk-add support the raw text
-        // submits as a single item.
+        // submits as a single item. Collapse whitespace so pasted newlines
+        // don't become embedded in the item name.
         if (name.trim()) {
-          onSubmit(name.trim(), clampQuantity(quantityInput), unit);
+          onSubmit(name.trim().replace(/\s+/g, ' '), clampQuantity(quantityInput), unit);
           setName('');
           setQuantityInput("1");
           setUnit("pcs");
