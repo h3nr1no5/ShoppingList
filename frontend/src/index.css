@@ -646,6 +646,10 @@ body {
   font-size: var(--font-size-base);
   background-color: var(--bg-primary);
   color: var(--text-primary);
+  /* Textarea name field: preserve pasted newlines, grow with content */
+  resize: none;
+  overflow: hidden;
+  line-height: 1.4;
 }
 
 .edit-quantity-input {
