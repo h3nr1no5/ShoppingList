@@ -154,10 +154,12 @@ function extractQuantityAndUnit(text: string, isChecked: boolean): ParsedItemEnt
 export function parseItemEntries(input: string): ParsedItemEntry[] {
   if (!input) return [];
 
-  // Split on newlines, semicolons, and commas — but only commas NOT followed
-  // by a digit, so decimal commas survive ("0,5 l milk" stays one line,
-  // "Apples, Bananas" still splits).
-  const rawParts = input.split(/\r?\n|;|,(?!\d)/);
+  // Split on any newline style (LF, CRLF, bare CR — the old Mac style some
+  // apps still emit — and Unicode U+2028/U+2029 line/paragraph separators),
+  // semicolons, and commas — but only commas NOT followed by a digit, so
+  // decimal commas survive ("0,5 l milk" stays one line, "Apples, Bananas"
+  // still splits).
+  const rawParts = input.split(/[\r\n\u2028\u2029]|;|,(?!\d)/);
 
   const seen = new Set<string>();
   const entries: ParsedItemEntry[] = [];
