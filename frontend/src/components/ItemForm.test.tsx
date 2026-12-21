@@ -11,7 +11,7 @@ describe('ItemForm', () => {
   });
 
   describe('Basic rendering', () => {
-    it('renders an input field, a submit button, and a unit dropdown', () => {
+    it('renders a name field, a submit button, and a unit dropdown', () => {
       render(<ItemForm onSubmit={vi.fn()} />);
 
       expect(screen.getByPlaceholderText('Add new item...')).toBeInTheDocument();
@@ -188,6 +188,32 @@ describe('Multi-item detection', () => {
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     expect(input).toHaveValue('');
     expect(screen.getByText('Detected 3 items:')).toBeInTheDocument();
+  });
+
+  it('multiline text landing without a paste event opens the confirmation on submit (mobile regression)', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    // Simulates mobile paste where the paste event never fires (iOS keyboard
+    // paste button / Android IME): the text arrives via a change event only.
+    const nameField = screen.getByPlaceholderText('Add new item...');
+    fireEvent.change(nameField, { target: { value: 'Apples\nBananas\nMilk' } });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.getByText('Detected 3 items:')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onSubmitMultiple).not.toHaveBeenCalled();
+  });
+
+  it('pressing Enter submits the name field', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    const nameField = screen.getByPlaceholderText('Add new item...');
+    fireEvent.change(nameField, { target: { value: 'Apples' } });
+    fireEvent.keyDown(nameField, { key: 'Enter' });
+
+    expect(onSubmit).toHaveBeenCalledWith('Apples', 1, 'pcs');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('confirm adds multiple items using current quantity and unit', () => {

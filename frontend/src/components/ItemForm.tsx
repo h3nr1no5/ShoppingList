@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UNIT_OPTIONS } from '../constants';
 import { clampQuantity } from '../utils/quantity';
@@ -32,6 +32,15 @@ const ItemForm: React.FC<ItemFormProps> = ({
   const [unit, setUnit] = useState("pcs");
   const [showMultiConfirm, setShowMultiConfirm] = useState(false);
   const [multiItems, setMultiItems] = useState<DetectedItem[]>([]);
+  const nameRef = useRef<HTMLTextAreaElement>(null);
+
+  // Auto-grow the textarea so pasted multi-line content stays visible.
+  useEffect(() => {
+    const el = nameRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [name]);
 
   const existingNamesLower = useMemo(
     () => new Set(existingItemNames.map(n => n.trim().toLowerCase())),
@@ -77,8 +86,7 @@ const ItemForm: React.FC<ItemFormProps> = ({
     // <= 1 item: allow default paste (single-item path handles it on submit).
   };
 
-  const handleSubmit = (e: React.FormEvent): void => {
-    e.preventDefault();
+  const submitForm = (): void => {
     const detected = parseItemNames(name);
     if (detected.length > 1 && onSubmitMultiple) {
       openMultiConfirm(detected);
@@ -90,6 +98,19 @@ const ItemForm: React.FC<ItemFormProps> = ({
       setName('');
       setQuantityInput("1");
       setUnit("pcs");
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent): void => {
+    e.preventDefault();
+    submitForm();
+  };
+
+  // Enter submits (desktop parity); Shift+Enter inserts a newline.
+  const handleNameKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitForm();
     }
   };
 
@@ -144,12 +165,19 @@ const ItemForm: React.FC<ItemFormProps> = ({
     <>
       <form onSubmit={handleSubmit} className="item-form">
         <div className="item-form-row">
-          <input
-            type="text"
+          {/* Textarea instead of input: single-line `<input>` strips \n from
+              pasted text (HTML value sanitization), and mobile browsers often
+              skip the paste event entirely — so multiline paste used to become
+              concatenated words. A textarea preserves newlines, letting
+              on-submit detection open the multi-add modal. */}
+          <textarea
+            ref={nameRef}
             value={name}
             onChange={(e) => setName(e.target.value)}
             onPaste={handlePaste}
-            className="form-input"
+            onKeyDown={handleNameKeyDown}
+            rows={1}
+            className="form-input item-name-input"
             placeholder={t('item.add_new_item')}
             autoFocus
           />

@@ -522,6 +522,16 @@ body {
   color: var(--text-muted);
 }
 
+/* Item name field: textarea styled as a single-line input.
+   Preserves pasted newlines for multi-item detection on mobile,
+   where the paste event is unreliable. */
+.item-name-input {
+  resize: none;
+  overflow: hidden;
+  display: block;
+  line-height: 1.4;
+}
+
 .form-actions {
   display: flex;
   gap: var(--spacing-sm);
