@@ -8,6 +8,29 @@ describe('parseItemEntries', () => {
     ]);
   });
 
+  it('splits on newlines (LF and CRLF)', () => {
+    expect(parseItemEntries('Apples\nBananas\r\nMilk')).toEqual([
+      { name: 'Apples', quantity: null, unit: null, isChecked: false },
+      { name: 'Bananas', quantity: null, unit: null, isChecked: false },
+      { name: 'Milk', quantity: null, unit: null, isChecked: false },
+    ]);
+  });
+
+  it('splits on bare CR line endings (regression: full list added as one item)', () => {
+    expect(parseItemEntries('45 dkg keksz\r3 ek. kakaópor\r3 dl tej')).toEqual([
+      { name: 'keksz', quantity: 450, unit: 'g', isChecked: false },
+      { name: 'kakaópor', quantity: 0.045, unit: 'L', isChecked: false },
+      { name: 'tej', quantity: 0.3, unit: 'L', isChecked: false },
+    ]);
+  });
+
+  it('splits on Unicode U+2028 line separators', () => {
+    expect(parseItemEntries('Apples Bananas')).toEqual([
+      { name: 'Apples', quantity: null, unit: null, isChecked: false },
+      { name: 'Bananas', quantity: null, unit: null, isChecked: false },
+    ]);
+  });
+
   it('extracts leading quantity + unit ("2 kg flour")', () => {
     expect(parseItemEntries('2 kg flour')).toEqual([
       { name: 'flour', quantity: 2, unit: 'kg', isChecked: false },
