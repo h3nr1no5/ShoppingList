@@ -10,7 +10,8 @@
 export function clampQuantity(value: string): number {
   const normalized = value.replace(',', '.');
   const parsed = parseFloat(normalized);
-  if (isNaN(parsed) || parsed < 0.1) return 1;
+  if (isNaN(parsed)) return 1;
+  if (parsed < 0.1) return 0.1;
   if (parsed > 9999) return 9999;
   return parsed;
 }

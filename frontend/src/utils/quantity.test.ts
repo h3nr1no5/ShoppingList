@@ -14,16 +14,16 @@ describe('clampQuantity', () => {
     expect(clampQuantity('0,5')).toBe(0.5);
   });
 
-  it('clamps values below 0.1 to 1', () => {
-    expect(clampQuantity('0,05')).toBe(1);
+  it('clamps values below 0.1 to the 0.1 minimum', () => {
+    expect(clampQuantity('0,05')).toBe(0.1);
   });
 
   it('clamps values above 9999', () => {
     expect(clampQuantity('10000')).toBe(9999);
   });
 
-  it('clamps negative comma values to 1', () => {
-    expect(clampQuantity('-1,5')).toBe(1);
+  it('clamps negative comma values to the 0.1 minimum', () => {
+    expect(clampQuantity('-1,5')).toBe(0.1);
   });
 
   it('returns 1 for empty string', () => {

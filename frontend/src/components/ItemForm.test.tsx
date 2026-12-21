@@ -66,7 +66,7 @@ describe('ItemForm', () => {
       expect(unitSelect.value).toBe('pcs');
     });
 
-    it('quantity is clamped to minimum 0.1 (entering 0 or negative clamps to 1)', () => {
+    it('quantity is clamped to the 0.1 minimum (entering 0 or negative clamps to 0.1)', () => {
       const onSubmit = vi.fn();
       render(<ItemForm onSubmit={onSubmit} />);
 
@@ -79,7 +79,7 @@ describe('ItemForm', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /add/i }));
 
-      expect(onSubmit).toHaveBeenCalledWith('Test', 1, 'pcs');
+      expect(onSubmit).toHaveBeenCalledWith('Test', 0.1, 'pcs');
     });
   });
 

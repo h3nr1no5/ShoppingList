@@ -8,8 +8,10 @@
  *
  * Quantity + unit extraction: a line like "2 kg flour", "flour 2 kg" or
  * "50 dkg butter" yields per-item quantity and unit. Units are converted to
- * the app's unit set (see UNIT_ALIASES): dkg → g (×10), dl → L (×0.1),
- * ml → L (×0.001), db → pcs, etc. Unknown units stay in the item name.
+ * the app's unit set (see UNIT_ALIASES): dkg/dekagramm → g (×10),
+ * dl/deciliter → L (×0.1), ml/milliliter → L (×0.001), ek/evőkanál → L (×0.015),
+ * tk/teáskanál → L (×0.005), db/csomag/doboz/üveg/fej/gerezd/szál/csipet → pcs.
+ * Unknown units stay in the item name.
  *
  * @param input Raw text pasted or typed into the add-item field.
  * @returns Ordered list of distinct item entries.
@@ -32,29 +34,56 @@ interface UnitMapping {
 /** Unit aliases recognized in pasted text, mapped to app units. */
 const UNIT_ALIASES: Record<string, UnitMapping> = {
   dkg: { unit: 'g', factor: 10 },
+  dekagramm: { unit: 'g', factor: 10 },
   deka: { unit: 'g', factor: 10 },
   kg: { unit: 'kg', factor: 1 },
+  kilogramm: { unit: 'kg', factor: 1 },
   g: { unit: 'g', factor: 1 },
+  gramm: { unit: 'g', factor: 1 },
   ml: { unit: 'L', factor: 0.001 },
+  milliliter: { unit: 'L', factor: 0.001 },
   dl: { unit: 'L', factor: 0.1 },
+  deciliter: { unit: 'L', factor: 0.1 },
   liter: { unit: 'L', factor: 1 },
   litre: { unit: 'L', factor: 1 },
   l: { unit: 'L', factor: 1 },
+  // Spoons: 1 evőkanál ≈ 15 ml, 1 teáskanál ≈ 5 ml.
+  ek: { unit: 'L', factor: 0.015 },
+  evőkanál: { unit: 'L', factor: 0.015 },
+  tk: { unit: 'L', factor: 0.005 },
+  teáskanál: { unit: 'L', factor: 0.005 },
+  // Countable Hungarian package/portion units map to pcs.
+  csomag: { unit: 'pcs', factor: 1 },
+  doboz: { unit: 'pcs', factor: 1 },
+  üveg: { unit: 'pcs', factor: 1 },
+  fej: { unit: 'pcs', factor: 1 },
+  gerezd: { unit: 'pcs', factor: 1 },
+  szál: { unit: 'pcs', factor: 1 },
+  csipet: { unit: 'pcs', factor: 1 },
   db: { unit: 'pcs', factor: 1 },
   pcs: { unit: 'pcs', factor: 1 },
   pieces: { unit: 'pcs', factor: 1 },
   piece: { unit: 'pcs', factor: 1 },
+  méter: { unit: 'm', factor: 1 },
   meters: { unit: 'm', factor: 1 },
   meter: { unit: 'm', factor: 1 },
   m: { unit: 'm', factor: 1 },
 };
 
-// Alternation must try longer aliases before shorter ones sharing a prefix
-// (dkg before db/dl, ml before m, liter before l, pieces before piece/pcs).
-const ALIAS_PATTERN = 'dkg|deka|kg|ml|dl|liter|litre|db|pieces|piece|pcs|meters|meter|l|g|m';
+const ALIAS_PATTERN =
+  'dkg|dekagramm|deka|kg|kilogramm|ml|milliliter|dl|deciliter|liter|litre|' +
+  'db|pieces|piece|pcs|doboz|csomag|csipet|gerezd|fej|üveg|szál|méter|' +
+  'meters|meter|gramm|evőkanál|ek|teáskanál|tk|l|g|m';
 
-/** "2 kg", "50dkg", "0,5 l", "2.5 kg" — number (dot or comma decimal) + unit. */
-const QTY_UNIT_RE = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(${ALIAS_PATTERN})\\b`, 'i');
+// "2 kg", "50dkg", "0,5 l", "2.5 kg" — number (dot or comma decimal) + unit.
+// The negative lookahead (not a letter/number, unicode-aware) rejects short
+// aliases that are prefixes of real words ("3 méter" must match "méter",
+// not "m"; "2 gerezd" must match "gerezd", not "g") while still matching
+// "45 dkg." with trailing punctuation.
+const QTY_UNIT_RE = new RegExp(
+  `(\\d+(?:[.,]\\d+)?)\\s*(${ALIAS_PATTERN})(?![\\p{L}\\p{N}])`,
+  'iu',
+);
 
 const BARE_NUMBER_RE = /^\d+(?:[.,]\d+)?$/;
 
@@ -71,6 +100,9 @@ function cleanupName(name: string): string {
   return name
     .replace(/\s+/g, ' ')
     .trim()
+    // "3 ek. kakaópor" leaves ". kakaópor" after extracting "3 ek".
+    .replace(/^[.,;:·]+\s*/, '')
+    .trim()
     .replace(/^of\s+/i, '');
 }
 
@@ -81,6 +113,8 @@ function extractQuantityAndUnit(text: string): ParsedItemEntry {
     const name = cleanupName(text.replace(match[0], ' '));
     return {
       name,
+      // Callers clamp via clampQuantity (min 0.1): sub-0.1 L conversions
+      // (3 ek = 0.045 L) display as the 0.1 minimum.
       quantity: roundQuantity(parseQuantity(match[1]) * mapping.factor),
       unit: mapping.unit,
     };

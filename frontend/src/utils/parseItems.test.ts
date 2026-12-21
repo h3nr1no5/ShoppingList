@@ -114,6 +114,63 @@ describe('parseItemEntries', () => {
     ]);
   });
 
+  it('converts ek (evőkanál) to liters and cleans trailing punctuation from the name', () => {
+    expect(parseItemEntries('3 ek. kakaópor')).toEqual([
+      { name: 'kakaópor', quantity: 0.045, unit: 'L' },
+    ]);
+    expect(parseItemEntries('3 ek rumaroma')).toEqual([
+      { name: 'rumaroma', quantity: 0.045, unit: 'L' },
+    ]);
+  });
+
+  it('converts tk (teáskanál) to liters', () => {
+    expect(parseItemEntries('2 tk só')).toEqual([
+      { name: 'só', quantity: 0.01, unit: 'L' },
+    ]);
+  });
+
+  it('maps Hungarian countable units to pcs', () => {
+    expect(parseItemEntries('2 csomag tészta')).toEqual([
+      { name: 'tészta', quantity: 2, unit: 'pcs' },
+    ]);
+    expect(parseItemEntries('1 fej fokhagyma')).toEqual([
+      { name: 'fokhagyma', quantity: 1, unit: 'pcs' },
+    ]);
+    expect(parseItemEntries('3 gerezd fokhagyma')).toEqual([
+      { name: 'fokhagyma', quantity: 3, unit: 'pcs' },
+    ]);
+    expect(parseItemEntries('2 üveg sör')).toEqual([
+      { name: 'sör', quantity: 2, unit: 'pcs' },
+    ]);
+  });
+
+  it('matches long unit words instead of their short-alias prefixes', () => {
+    expect(parseItemEntries('3 méter kábel')).toEqual([
+      { name: 'kábel', quantity: 3, unit: 'm' },
+    ]);
+    expect(parseItemEntries('2 gramm só')).toEqual([
+      { name: 'só', quantity: 2, unit: 'g' },
+    ]);
+    expect(parseItemEntries('2 kilogramm liszt')).toEqual([
+      { name: 'liszt', quantity: 2, unit: 'kg' },
+    ]);
+  });
+
+  it('parses a full Hungarian shopping list', () => {
+    const input = `45 dkg darált háztartási keksz
+3 ek. kakaópor
+10 dkg porcukor
+3 ek rumaroma
+3 dl tej`;
+    expect(parseItemEntries(input)).toEqual([
+      { name: 'darált háztartási keksz', quantity: 450, unit: 'g' },
+      { name: 'kakaópor', quantity: 0.045, unit: 'L' },
+      { name: 'porcukor', quantity: 100, unit: 'g' },
+      { name: 'rumaroma', quantity: 0.045, unit: 'L' },
+      { name: 'tej', quantity: 0.3, unit: 'L' },
+    ]);
+  });
+
   it('accepts comma decimal separator ("0,5 l milk")', () => {
     expect(parseItemEntries('0,5 l milk')).toEqual([
       { name: 'milk', quantity: 0.5, unit: 'L' },
