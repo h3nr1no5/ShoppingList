@@ -8,6 +8,7 @@ export interface DetectedItem {
   quantity: number;
   unit: string;
   isDuplicate: boolean;
+  isChecked?: boolean;
 }
 
 interface MultiAddConfirmModalProps {
@@ -16,7 +17,7 @@ interface MultiAddConfirmModalProps {
   onQuantityChange: (index: number, quantity: number) => void;
   onUnitChange: (index: number, unit: string) => void;
   onRemove: (index: number) => void;
-  onConfirm: (items: Array<{ name: string; quantity: number; unit: string }>) => void;
+  onConfirm: (items: Array<{ name: string; quantity: number; unit: string; isChecked?: boolean }>) => void;
   onCancel: () => void;
 }
 
@@ -47,7 +48,7 @@ const MultiAddConfirmModal: React.FC<MultiAddConfirmModalProps> = ({
   const handleConfirm = (): void => {
     const toAdd = items.filter(item => !item.isDuplicate);
     onConfirm(
-      toAdd.map(({ name, quantity, unit }) => ({ name, quantity, unit })),
+      toAdd.map(({ name, quantity, unit, isChecked }) => ({ name, quantity, unit, isChecked })),
     );
   };
 
@@ -84,6 +85,9 @@ const MultiAddConfirmModal: React.FC<MultiAddConfirmModalProps> = ({
                 }`}
               >
                 <span className="multi-add-name">{item.name}</span>
+                {item.isChecked && (
+                  <span className="multi-add-checked" aria-label="checked">✓</span>
+                )}
                 {item.isDuplicate && (
                   <span className="multi-add-badge">{t('item.duplicate')}</span>
                 )}

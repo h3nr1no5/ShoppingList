@@ -10,11 +10,19 @@ export interface DetectedItem {
   quantity: number;
   unit: string;
   isDuplicate: boolean;
+  isChecked: boolean;
+}
+
+export interface SubmitMultipleItem {
+  name: string;
+  quantity: number;
+  unit: string;
+  isChecked?: boolean;
 }
 
 interface ItemFormProps {
-  onSubmit: (name: string, quantity: number, unit: string) => void;
-  onSubmitMultiple?: (items: Array<{ name: string; quantity: number; unit: string }>) => void;
+  onSubmit: (name: string, quantity: number, unit: string, isChecked?: boolean) => void;
+  onSubmitMultiple?: (items: SubmitMultipleItem[]) => void;
   onCancel?: () => void;
   /** Lowercase names already present in the list, used to mark duplicates in the multi-add popup. */
   existingItemNames?: string[];
@@ -65,6 +73,7 @@ const ItemForm: React.FC<ItemFormProps> = ({
           quantity: clampQuantity(String(entry.quantity ?? quantityInput)),
           unit: entry.unit ?? unit,
           isDuplicate: alreadyInList || alreadyInBatch,
+          isChecked: entry.isChecked,
         };
       });
     },
@@ -113,6 +122,7 @@ const ItemForm: React.FC<ItemFormProps> = ({
           entry.name,
           clampQuantity(String(entry.quantity ?? quantityInput)),
           entry.unit ?? unit,
+          entry.isChecked,
         );
         setName('');
         setQuantityInput("1");
@@ -167,7 +177,7 @@ const ItemForm: React.FC<ItemFormProps> = ({
     }
     if (onSubmitMultiple) {
       onSubmitMultiple(
-        toAdd.map(({ name, quantity, unit }) => ({ name, quantity, unit })),
+        toAdd.map(({ name, quantity, unit, isChecked }) => ({ name, quantity, unit, isChecked })),
       );
     }
     setShowMultiConfirm(false);

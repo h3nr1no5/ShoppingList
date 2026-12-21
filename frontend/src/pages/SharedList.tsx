@@ -56,7 +56,12 @@ const SharedList: React.FC = () => {
           case 'add': {
             const response = await apiClientNoRedirect.post<ListItemType>(
               `/lists/${list.id}/items`,
-              { name: change.name, quantity: change.quantity, unit: change.unit },
+              {
+                name: change.name,
+                quantity: change.quantity,
+                unit: change.unit,
+                is_checked: change.is_checked ?? false,
+              },
               { params: { share_code: shareCode } }
             );
             tempIdMap[change.tempId] = response.data.id;
@@ -154,7 +159,12 @@ const SharedList: React.FC = () => {
     }
   }, [loadingList, list, isConnected, syncPendingChanges]);
 
-  const handleAddItem = async (name: string, quantity: number, unit: string): Promise<void> => {
+  const handleAddItem = async (
+    name: string,
+    quantity: number,
+    unit: string,
+    isChecked = false,
+  ): Promise<void> => {
     if (!list) return;
 
     // Check for duplicate name (case-insensitive)
@@ -174,7 +184,7 @@ const SharedList: React.FC = () => {
       name,
       quantity,
       unit,
-      is_checked: false,
+      is_checked: isChecked,
       sort_order: (list.items ?? []).length,
       created_at: new Date().toISOString(),
     };
@@ -192,6 +202,7 @@ const SharedList: React.FC = () => {
           name,
           quantity,
           unit,
+          is_checked: isChecked,
         }, {
           params: { share_code: shareCode },
         });
@@ -207,7 +218,7 @@ const SharedList: React.FC = () => {
         });
       } catch (err: unknown) {
         console.error('Failed to add item:', err);
-        enqueue({ type: 'add', tempId, name, quantity, unit });
+        enqueue({ type: 'add', tempId, name, quantity, unit, is_checked: isChecked });
       }
     } else {
       // Queue the change for later sync
@@ -217,6 +228,7 @@ const SharedList: React.FC = () => {
         name,
         quantity,
         unit,
+        is_checked: isChecked,
       });
     }
   };

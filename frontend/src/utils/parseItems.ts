@@ -6,6 +6,10 @@
  * Empty tokens are dropped.
  * Duplicates are removed case-insensitively, keeping the first-seen casing/order.
  *
+ * Checkbox markers: a leading "[x]"/"[X]" marks the item as checked;
+ * "[]"/"[ ]" is stripped but leaves the item unchecked.
+ * "[x]" comes before the item name, units and amount.
+ *
  * Quantity + unit extraction: a line like "2 kg flour", "flour 2 kg" or
  * "50 dkg butter" yields per-item quantity and unit. Units are converted to
  * the app's unit set (see UNIT_ALIASES): dkg/dekagramm → g (×10),
@@ -22,6 +26,8 @@ export interface ParsedItemEntry {
   quantity: number | null;
   /** App unit after conversion, or null when no recognized unit was found. */
   unit: string | null;
+  /** True when the line started with "[x]". */
+  isChecked: boolean;
 }
 
 interface UnitMapping {
@@ -87,6 +93,9 @@ const QTY_UNIT_RE = new RegExp(
 
 const BARE_NUMBER_RE = /^\d+(?:[.,]\d+)?$/;
 
+/** Leading checkbox marker: "[x]"/"[X]" = checked, "[]"/"[ ]" = unchecked. */
+const CHECKBOX_RE = /^\[([xX]|[ ])?\]\s*/;
+
 function parseQuantity(raw: string): number {
   return parseFloat(raw.replace(',', '.'));
 }
@@ -106,7 +115,7 @@ function cleanupName(name: string): string {
     .replace(/^of\s+/i, '');
 }
 
-function extractQuantityAndUnit(text: string): ParsedItemEntry {
+function extractQuantityAndUnit(text: string, isChecked: boolean): ParsedItemEntry {
   const match = text.match(QTY_UNIT_RE);
   if (match) {
     const mapping = UNIT_ALIASES[match[2].toLowerCase()];
@@ -117,6 +126,7 @@ function extractQuantityAndUnit(text: string): ParsedItemEntry {
       // (3 ek = 0.045 L) display as the 0.1 minimum.
       quantity: roundQuantity(parseQuantity(match[1]) * mapping.factor),
       unit: mapping.unit,
+      isChecked,
     };
   }
 
@@ -132,10 +142,11 @@ function extractQuantityAndUnit(text: string): ParsedItemEntry {
       name: cleanupName(text.replace(tokens[0], ' ')),
       quantity: parseQuantity(tokens[0]),
       unit: null,
+      isChecked,
     };
   }
 
-  return { name: cleanupName(text), quantity: null, unit: null };
+  return { name: cleanupName(text), quantity: null, unit: null, isChecked };
 }
 
 export function parseItemEntries(input: string): ParsedItemEntry[] {
@@ -150,19 +161,29 @@ export function parseItemEntries(input: string): ParsedItemEntry[] {
   const entries: ParsedItemEntry[] = [];
 
   for (const part of rawParts) {
-    // Strip leading bullets / list numbering, then trim whitespace.
-    const base = part
-      .trim()
-      .replace(/^[-*•]\s+|^\d+[.)]\s+/, '')
-      .trim();
+    let working = part.trim();
+    let isChecked = false;
 
-    if (!base) continue;
+    // Strip leading decorations in either order: checkbox markers
+    // ("[x] milk", "[] milk") and bullets/numbering ("1. [x] milk",
+    // "- [x] milk").
+    for (let pass = 0; pass < 2; pass++) {
+      const checkbox = working.match(CHECKBOX_RE);
+      if (checkbox) {
+        if (checkbox[1]?.toLowerCase() === 'x') isChecked = true;
+        working = working.replace(CHECKBOX_RE, '').trim();
+      }
+      working = working.replace(/^[-*•]\s+/, '').trim();
+      working = working.replace(/^\d+[.)]\s+/, '').trim();
+    }
 
-    const key = base.toLowerCase();
+    if (!working) continue;
+
+    const key = working.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
 
-    entries.push(extractQuantityAndUnit(base));
+    entries.push(extractQuantityAndUnit(working, isChecked));
   }
 
   return entries;

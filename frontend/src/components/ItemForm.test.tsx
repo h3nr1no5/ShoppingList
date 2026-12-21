@@ -44,7 +44,7 @@ describe('ItemForm', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /add/i }));
 
-      expect(onSubmit).toHaveBeenCalledWith('Apples', 2, 'kg');
+      expect(onSubmit).toHaveBeenCalledWith('Apples', 2, 'kg', false);
     });
 
     it('unit resets to "pcs" after a successful submit', () => {
@@ -79,7 +79,7 @@ describe('ItemForm', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /add/i }));
 
-      expect(onSubmit).toHaveBeenCalledWith('Test', 0.1, 'pcs');
+      expect(onSubmit).toHaveBeenCalledWith('Test', 0.1, 'pcs', false);
     });
   });
 
@@ -108,7 +108,7 @@ describe('ItemForm', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /add/i }));
 
-      expect(onSubmit).toHaveBeenCalledWith('Test', 1, 'pcs');
+      expect(onSubmit).toHaveBeenCalledWith('Test', 1, 'pcs', false);
     });
   });
 
@@ -125,7 +125,7 @@ describe('ItemForm', () => {
       });
 
       fireEvent.click(screen.getByRole('button', { name: /add/i }));
-      expect(onSubmit).toHaveBeenCalledWith('Test', 2.5, 'pcs');
+      expect(onSubmit).toHaveBeenCalledWith('Test', 2.5, 'pcs', false);
     });
 
     it('blur normalizes comma to period display', () => {
@@ -173,7 +173,7 @@ describe('Multi-item detection', () => {
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(onSubmit).toHaveBeenCalledWith('Apples', 1, 'pcs');
+    expect(onSubmit).toHaveBeenCalledWith('Apples', 1, 'pcs', false);
     expect(onSubmitMultiple).not.toHaveBeenCalled();
   });
 
@@ -198,7 +198,7 @@ describe('Multi-item detection', () => {
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(onSubmit).toHaveBeenCalledWith('flour', 2, 'kg');
+    expect(onSubmit).toHaveBeenCalledWith('flour', 2, 'kg', false);
     expect(onSubmitMultiple).not.toHaveBeenCalled();
   });
 
@@ -209,7 +209,7 @@ describe('Multi-item detection', () => {
     fireEvent.change(nameField, { target: { value: 'butter 5 dkg' } });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
 
-    expect(onSubmit).toHaveBeenCalledWith('butter', 50, 'g');
+    expect(onSubmit).toHaveBeenCalledWith('butter', 50, 'g', false);
   });
 
   it('multiline paste keeps per-item quantities and units in the modal', () => {
@@ -232,9 +232,9 @@ describe('Multi-item detection', () => {
     fireEvent.click(addButton);
 
     expect(onSubmitMultiple).toHaveBeenCalledWith([
-      { name: 'milk', quantity: 2, unit: 'kg' },
-      { name: 'eggs', quantity: 1, unit: 'pcs' },
-      { name: 'butter', quantity: 500, unit: 'g' },
+      { name: 'milk', quantity: 2, unit: 'kg', isChecked: false },
+      { name: 'eggs', quantity: 1, unit: 'pcs', isChecked: false },
+      { name: 'butter', quantity: 500, unit: 'g', isChecked: false },
     ]);
   });
 
@@ -254,8 +254,8 @@ describe('Multi-item detection', () => {
 
     fireEvent.click(within(modal).getByRole('button', { name: /add/i }));
     expect(onSubmitMultiple).toHaveBeenCalledWith([
-      { name: 'milk', quantity: 2, unit: 'kg' },
-      { name: 'bread', quantity: 3, unit: 'kg' },
+      { name: 'milk', quantity: 2, unit: 'kg', isChecked: false },
+      { name: 'bread', quantity: 3, unit: 'kg', isChecked: false },
     ]);
   });
 
@@ -281,8 +281,50 @@ describe('Multi-item detection', () => {
     fireEvent.change(nameField, { target: { value: 'Apples' } });
     fireEvent.keyDown(nameField, { key: 'Enter' });
 
-    expect(onSubmit).toHaveBeenCalledWith('Apples', 1, 'pcs');
+    expect(onSubmit).toHaveBeenCalledWith('Apples', 1, 'pcs', false);
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('single [x] item submits as checked', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    const nameField = screen.getByPlaceholderText('Add new item...');
+    fireEvent.change(nameField, { target: { value: '[x] milk' } });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onSubmit).toHaveBeenCalledWith('milk', 1, 'pcs', true);
+  });
+
+  it('single [] item submits as unchecked and strips the marker', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    const nameField = screen.getByPlaceholderText('Add new item...');
+    fireEvent.change(nameField, { target: { value: '[] bread' } });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith('bread', 1, 'pcs', false);
+  });
+
+  it('multiline paste with [x] keeps checked state through the modal', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    const nameField = screen.getByPlaceholderText('Add new item...');
+    fireEvent.change(nameField, {
+      target: { value: '[x] 45 dkg keksz\nmilk\n[] eggs' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    const modal = screen.getByRole('alertdialog');
+    // Checked rows show a ✓ indicator
+    expect(within(modal).getAllByText('✓')).toHaveLength(1);
+
+    fireEvent.click(within(modal).getByRole('button', { name: /add/i }));
+    expect(onSubmitMultiple).toHaveBeenCalledWith([
+      { name: 'keksz', quantity: 450, unit: 'g', isChecked: true },
+      { name: 'milk', quantity: 1, unit: 'pcs', isChecked: false },
+      { name: 'eggs', quantity: 1, unit: 'pcs', isChecked: false },
+    ]);
   });
 
   it('confirm adds multiple items using current quantity and unit', () => {
@@ -311,8 +353,8 @@ describe('Multi-item detection', () => {
     fireEvent.click(addButton);
 
     expect(onSubmitMultiple).toHaveBeenCalledWith([
-      { name: 'Apples', quantity: 3, unit: 'kg' },
-      { name: 'Bananas', quantity: 2, unit: 'kg' },
+      { name: 'Apples', quantity: 3, unit: 'kg', isChecked: false },
+      { name: 'Bananas', quantity: 2, unit: 'kg', isChecked: false },
     ]);
     // Input cleared after confirm
     expect(screen.getByPlaceholderText('Add new item...')).toHaveValue('');
@@ -336,7 +378,7 @@ describe('Multi-item detection', () => {
     fireEvent.click(addButton);
 
     expect(onSubmitMultiple).toHaveBeenCalledWith([
-      { name: 'Bananas', quantity: 1, unit: 'pcs' },
+      { name: 'Bananas', quantity: 1, unit: 'pcs', isChecked: false },
     ]);
   });
 
