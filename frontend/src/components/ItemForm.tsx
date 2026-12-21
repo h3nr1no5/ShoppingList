@@ -2,7 +2,7 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next';
 import { UNIT_OPTIONS } from '../constants';
 import { clampQuantity } from '../utils/quantity';
-import { parseItemNames } from '../utils/parseItems';
+import { parseItemEntries, type ParsedItemEntry } from '../utils/parseItems';
 import MultiAddConfirmModal from './MultiAddConfirmModal';
 
 export interface DetectedItem {
@@ -48,21 +48,22 @@ const ItemForm: React.FC<ItemFormProps> = ({
   );
 
   /**
-   * Build the detected-item list from parsed names, marking duplicates against
-   * the existing list and within the batch itself.
+   * Build the detected-item list from parsed entries. Each entry keeps its own
+   * parsed quantity/unit ("2 kg flour", "50 dkg butter" → 500 g); entries
+   * without one fall back to the form's current quantity/unit.
    */
   const buildMultiItems = useCallback(
-    (detected: string[]): DetectedItem[] => {
+    (entries: ParsedItemEntry[]): DetectedItem[] => {
       const seenWithinBatch = new Set<string>();
-      return detected.map((n) => {
-        const key = n.toLowerCase();
+      return entries.map((entry) => {
+        const key = entry.name.toLowerCase();
         const alreadyInList = existingNamesLower.has(key);
         const alreadyInBatch = seenWithinBatch.has(key);
         seenWithinBatch.add(key);
         return {
-          name: n,
-          quantity: clampQuantity(quantityInput),
-          unit,
+          name: entry.name,
+          quantity: clampQuantity(String(entry.quantity ?? quantityInput)),
+          unit: entry.unit ?? unit,
           isDuplicate: alreadyInList || alreadyInBatch,
         };
       });
@@ -70,34 +71,55 @@ const ItemForm: React.FC<ItemFormProps> = ({
     [existingNamesLower, quantityInput, unit],
   );
 
-  const openMultiConfirm = (detected: string[]): void => {
-    setMultiItems(buildMultiItems(detected));
+  const openMultiConfirm = (entries: ParsedItemEntry[]): void => {
+    setMultiItems(buildMultiItems(entries));
     setShowMultiConfirm(true);
   };
 
   const handlePaste = (e: React.ClipboardEvent): void => {
     if (!onSubmitMultiple) return;
     const clipboardText = e.clipboardData.getData('text');
-    const detected = parseItemNames(clipboardText);
-    if (detected.length > 1) {
+    const entries = parseItemEntries(clipboardText);
+    if (entries.length > 1) {
       e.preventDefault();
-      openMultiConfirm(detected);
+      openMultiConfirm(entries);
     }
     // <= 1 item: allow default paste (single-item path handles it on submit).
   };
 
   const submitForm = (): void => {
-    const detected = parseItemNames(name);
-    if (detected.length > 1 && onSubmitMultiple) {
-      openMultiConfirm(detected);
+    const entries = parseItemEntries(name);
+    if (entries.length > 1) {
+      if (onSubmitMultiple) {
+        openMultiConfirm(entries);
+      } else {
+        // Keep legacy behavior: without bulk-add support the raw text
+        // submits as a single item.
+        if (name.trim()) {
+          onSubmit(name.trim(), clampQuantity(quantityInput), unit);
+          setName('');
+          setQuantityInput("1");
+          setUnit("pcs");
+        }
+      }
       return;
     }
-    if (name.trim()) {
-      const finalQty = clampQuantity(quantityInput);
-      onSubmit(name.trim(), finalQty, unit);
-      setName('');
-      setQuantityInput("1");
-      setUnit("pcs");
+    if (entries.length === 1) {
+      const entry = entries[0];
+      if (entry.name) {
+        // Single item: use its parsed quantity/unit, falling back to the
+        // form's current values when the text had none ("milk" → 1 pcs).
+        onSubmit(
+          entry.name,
+          clampQuantity(String(entry.quantity ?? quantityInput)),
+          entry.unit ?? unit,
+        );
+        setName('');
+        setQuantityInput("1");
+        setUnit("pcs");
+      }
+      // entry.name empty (e.g. text was just "2 kg"): nothing to name — ignore.
+      return;
     }
   };
 

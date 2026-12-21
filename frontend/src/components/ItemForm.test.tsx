@@ -190,6 +190,75 @@ describe('Multi-item detection', () => {
     expect(screen.getByText('Detected 3 items:')).toBeInTheDocument();
   });
 
+  it('single item with quantity and unit submits extracted values', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    const nameField = screen.getByPlaceholderText('Add new item...');
+    fireEvent.change(nameField, { target: { value: 'flour 2 kg' } });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onSubmit).toHaveBeenCalledWith('flour', 2, 'kg');
+    expect(onSubmitMultiple).not.toHaveBeenCalled();
+  });
+
+  it('single item with converted unit submits converted values (dkg → g)', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    const nameField = screen.getByPlaceholderText('Add new item...');
+    fireEvent.change(nameField, { target: { value: 'butter 5 dkg' } });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith('butter', 50, 'g');
+  });
+
+  it('multiline paste keeps per-item quantities and units in the modal', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    const nameField = screen.getByPlaceholderText('Add new item...');
+    fireEvent.change(nameField, {
+      target: { value: 'milk 2 kg\neggs\n50 dkg butter' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+
+    const modal = screen.getByRole('alertdialog');
+    expect(within(modal).getByLabelText(/Quantity milk/)).toHaveValue('2');
+    expect(within(modal).getByLabelText(/Quantity eggs/)).toHaveValue('1');
+    expect(within(modal).getByLabelText(/Quantity butter/)).toHaveValue('500');
+
+    const addButton = within(modal).getByRole('button', { name: /add/i });
+    fireEvent.click(addButton);
+
+    expect(onSubmitMultiple).toHaveBeenCalledWith([
+      { name: 'milk', quantity: 2, unit: 'kg' },
+      { name: 'eggs', quantity: 1, unit: 'pcs' },
+      { name: 'butter', quantity: 500, unit: 'g' },
+    ]);
+  });
+
+  it('items without parsed quantity fall back to the form values in the modal', () => {
+    render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
+
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'kg' } });
+
+    const nameField = screen.getByPlaceholderText('Add new item...');
+    fireEvent.change(nameField, { target: { value: 'milk 2 kg\nbread' } });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    const modal = screen.getByRole('alertdialog');
+    expect(within(modal).getByLabelText(/Quantity milk/)).toHaveValue('2');
+    expect(within(modal).getByLabelText(/Quantity bread/)).toHaveValue('3');
+
+    fireEvent.click(within(modal).getByRole('button', { name: /add/i }));
+    expect(onSubmitMultiple).toHaveBeenCalledWith([
+      { name: 'milk', quantity: 2, unit: 'kg' },
+      { name: 'bread', quantity: 3, unit: 'kg' },
+    ]);
+  });
+
   it('multiline text landing without a paste event opens the confirmation on submit (mobile regression)', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
