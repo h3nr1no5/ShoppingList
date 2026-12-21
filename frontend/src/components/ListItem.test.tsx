@@ -387,6 +387,23 @@ describe('ListItem', () => {
       expect(onEdit).toHaveBeenCalledWith('item-1', 'Updated Milk', 1, 'pcs');
     });
 
+    it('collapses newlines pasted into the edit name field (mobile regression)', () => {
+      const onEdit = vi.fn();
+      const mockItem = createMockItem({ id: 'item-1', name: 'Milk', quantity: 1 });
+      render(<ListItem item={mockItem} onToggle={vi.fn()} onDelete={vi.fn()} onEdit={onEdit} />);
+
+      fireEvent.click(screen.getByTitle('Edit item'));
+
+      // Simulates mobile paste where the paste event never fires: the text
+      // arrives via a change event only; embedded newlines are collapsed so
+      // they don't end up in the saved name.
+      const nameInput = screen.getByDisplayValue('Milk');
+      fireEvent.change(nameInput, { target: { value: 'Milk\nLactose free' } });
+      fireEvent.keyDown(nameInput, { key: 'Enter' });
+
+      expect(onEdit).toHaveBeenCalledWith('item-1', 'Milk Lactose free', 1, 'pcs');
+    });
+
     it('calls onEdit with updated unit when unit changes in edit mode', () => {
       const onEdit = vi.fn();
       const mockItem = createMockItem({
