@@ -32,6 +32,7 @@ export interface PendingAdd {
   name: string;
   quantity: number;
   unit: string;
+  is_checked?: boolean;
   timestamp: number;
 }
 

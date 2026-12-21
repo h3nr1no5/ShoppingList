@@ -1,14 +1,8 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UNIT_OPTIONS } from '../constants';
+import type { DetectedItem, SubmitMultipleItem } from './ItemForm';
 import './MultiAddConfirmModal.css';
-
-export interface DetectedItem {
-  name: string;
-  quantity: number;
-  unit: string;
-  isDuplicate: boolean;
-}
 
 interface MultiAddConfirmModalProps {
   isOpen: boolean;
@@ -16,7 +10,7 @@ interface MultiAddConfirmModalProps {
   onQuantityChange: (index: number, quantity: number) => void;
   onUnitChange: (index: number, unit: string) => void;
   onRemove: (index: number) => void;
-  onConfirm: (items: Array<{ name: string; quantity: number; unit: string }>) => void;
+  onConfirm: (items: SubmitMultipleItem[]) => void;
   onCancel: () => void;
 }
 
@@ -47,7 +41,7 @@ const MultiAddConfirmModal: React.FC<MultiAddConfirmModalProps> = ({
   const handleConfirm = (): void => {
     const toAdd = items.filter(item => !item.isDuplicate);
     onConfirm(
-      toAdd.map(({ name, quantity, unit }) => ({ name, quantity, unit })),
+      toAdd.map(({ name, quantity, unit, isChecked }) => ({ name, quantity, unit, isChecked })),
     );
   };
 
@@ -84,6 +78,9 @@ const MultiAddConfirmModal: React.FC<MultiAddConfirmModalProps> = ({
                 }`}
               >
                 <span className="multi-add-name">{item.name}</span>
+                {item.isChecked && (
+                  <span className="multi-add-checked" aria-label="checked">✓</span>
+                )}
                 {item.isDuplicate && (
                   <span className="multi-add-badge">{t('item.duplicate')}</span>
                 )}

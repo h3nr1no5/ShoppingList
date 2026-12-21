@@ -62,7 +62,12 @@ const ListDetail: React.FC = () => {
           case 'add': {
             const response = await apiClientNoRedirect.post<ListItemType>(
               `/lists/${id}/items`,
-              { name: change.name, quantity: change.quantity, unit: change.unit }
+              {
+                name: change.name,
+                quantity: change.quantity,
+                unit: change.unit,
+                is_checked: change.is_checked ?? false,
+              }
             );
             tempIdMap[change.tempId] = response.data.id;
             setList(prev => {
@@ -163,7 +168,12 @@ const ListDetail: React.FC = () => {
     }
   }, [loadingList, list, isConnected, syncPendingChanges]);
 
-  const handleAddItem = async (name: string, quantity: number, unit: string): Promise<void> => {
+  const handleAddItem = async (
+    name: string,
+    quantity: number,
+    unit: string,
+    isChecked = false,
+  ): Promise<void> => {
     if (!list) return;
 
     // Check for duplicate name (case-insensitive)
@@ -183,7 +193,7 @@ const ListDetail: React.FC = () => {
       name,
       quantity,
       unit,
-      is_checked: false,
+      is_checked: isChecked,
       sort_order: (list.items ?? []).length,
       created_at: new Date().toISOString(),
     };
@@ -197,7 +207,7 @@ const ListDetail: React.FC = () => {
     // Fire API in background — no revert on failure
     if (isConnected) {
       try {
-        const response = await apiClientNoRedirect.post<ListItemType>(`/lists/${list.id}/items`, { name, quantity, unit });
+        const response = await apiClientNoRedirect.post<ListItemType>(`/lists/${list.id}/items`, { name, quantity, unit, is_checked: isChecked });
         // Replace temp ID with real one from server
         setList(prev => {
           if (!prev) return prev;
@@ -210,15 +220,15 @@ const ListDetail: React.FC = () => {
         });
       } catch (err) {
         console.error('Failed to add item:', err);
-        enqueue({ type: 'add', tempId, name, quantity, unit });
+        enqueue({ type: 'add', tempId, name, quantity, unit, is_checked: isChecked });
       }
     } else {
-      enqueue({ type: 'add', tempId, name, quantity, unit });
+      enqueue({ type: 'add', tempId, name, quantity, unit, is_checked: isChecked });
     }
   };
 
   const handleAddItems = async (
-    items: Array<{ name: string; quantity: number; unit: string }>,
+    items: Array<{ name: string; quantity: number; unit: string; isChecked?: boolean }>,
   ): Promise<void> => {
     if (!list) return;
 
@@ -242,7 +252,7 @@ const ListDetail: React.FC = () => {
         name: item.name,
         quantity: item.quantity,
         unit: item.unit,
-        is_checked: false,
+        is_checked: item.isChecked ?? false,
         sort_order: currentLength + i,
         created_at: new Date().toISOString(),
       };
@@ -267,6 +277,7 @@ const ListDetail: React.FC = () => {
             name: item.name,
             quantity: item.quantity,
             unit: item.unit,
+            is_checked: item.is_checked,
           })
           .then((response) => ({ tempId, response })),
       ),
@@ -292,6 +303,7 @@ const ListDetail: React.FC = () => {
           name: toAdd[i].name,
           quantity: toAdd[i].quantity,
           unit: toAdd[i].unit,
+          is_checked: toAdd[i].isChecked,
         });
       }
     });

@@ -306,7 +306,39 @@ describe('ListDetail - Offline Queue Behavior', () => {
       // Verify the API call included the correct unit in the payload
       expect(apiClientNoRedirect.post).toHaveBeenCalledWith(
         '/lists/list-1/items',
-        { name: 'Water', quantity: 1, unit: 'l' }
+        { name: 'Water', quantity: 1, unit: 'l', is_checked: false }
+      );
+    });
+
+    it('syncs offline add with checked state', async () => {
+      const pendingAdd = {
+        type: 'add',
+        id: 'test-change-2',
+        tempId: 'temp-test-2',
+        name: 'Milk',
+        quantity: 2,
+        unit: 'kg',
+        is_checked: true,
+        timestamp: Date.now(),
+      };
+      localStorage.setItem(
+        'pending_changes_list-1',
+        JSON.stringify([pendingAdd])
+      );
+
+      vi.mocked(apiClientNoRedirect.post).mockResolvedValue({
+        data: { id: 'real-item-2' },
+      } as unknown as AxiosResponse<{ id: string }>);
+
+      renderWithAuth(<ListDetail />, true, true);
+
+      await waitFor(() => {
+        expect(apiClientNoRedirect.post).toHaveBeenCalled();
+      });
+
+      expect(apiClientNoRedirect.post).toHaveBeenCalledWith(
+        '/lists/list-1/items',
+        { name: 'Milk', quantity: 2, unit: 'kg', is_checked: true }
       );
     });
   });

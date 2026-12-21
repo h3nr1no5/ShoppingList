@@ -46,6 +46,12 @@
   white-space: nowrap;
 }
 
+.multi-add-checked {
+  color: var(--color-primary, #2563eb);
+  font-weight: 700;
+  margin-left: var(--spacing-xs);
+}
+
 .multi-add-quantity {
   width: 70px;
   flex-shrink: 0;

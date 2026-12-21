@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n/i18n';
 import { type ListItem as ListItemType } from '../types';
@@ -46,6 +46,15 @@ const ListItem: React.FC<ListItemProps> = ({ item, onToggle, onDelete, onEdit })
   const [editUnit, setEditUnit] = useState(coerceUnit(item.unit) || "pcs");
   const [quantityInputValue, setQuantityInputValue] = useState(String(item.quantity));
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const editNameRef = useRef<HTMLTextAreaElement>(null);
+
+  // Auto-grow the textarea so pasted multi-line content stays visible.
+  useEffect(() => {
+    const el = editNameRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [editName]);
 
   const handleCheckboxChange = (): void => {
     onToggle(item.id, !item.is_checked);
@@ -75,7 +84,8 @@ const ListItem: React.FC<ListItemProps> = ({ item, onToggle, onDelete, onEdit })
   const handleSave = (): void => {
     if (editName.trim() && editQuantity >= 0.1 && editQuantity <= 9999) {
       const finalUnit = coerceUnit(editUnit);
-      onEdit(item.id, editName.trim(), editQuantity, finalUnit);
+      // Collapse whitespace so pasted newlines don't end up in the name.
+      onEdit(item.id, editName.trim().replace(/\s+/g, ' '), editQuantity, finalUnit);
       setIsEditing(false);
     }
   };
@@ -143,10 +153,16 @@ const ListItem: React.FC<ListItemProps> = ({ item, onToggle, onDelete, onEdit })
           }}
           onKeyDown={handleKeyDown}
         >
-          <input
-            type="text"
+          {/* Textarea instead of input: single-line `<input>` strips \n from
+              pasted text (HTML value sanitization) and mobile browsers often
+              skip the paste event, so multiline paste became concatenated
+              words. A textarea preserves newlines. The form-level onKeyDown
+              still saves on Enter and cancels on Escape. */}
+          <textarea
+            ref={editNameRef}
             value={editName}
             onChange={(e) => setEditName(e.target.value)}
+            rows={1}
             className="edit-input"
             autoFocus
             aria-label={t('item.item_name_aria')}
