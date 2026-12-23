@@ -158,6 +158,54 @@ describe('ListDetail - Edit List Name', () => {
       });
     });
 
+    it('keeps existing items visible after renaming (PUT response has no items)', async () => {
+      const listWithItems = createMockList({
+        items: [
+          {
+            id: 'item-1',
+            list_id: 'list-1',
+            name: 'Milk',
+            quantity: 2,
+            unit: 'pcs',
+            is_checked: false,
+            sort_order: 0,
+            created_at: '2024-01-01',
+            updated_at: null,
+          },
+        ],
+      });
+      // The backend PUT /lists/{id} returns ShoppingListResponse without an
+      // `items` field, so simulate that here.
+      const putResponse: ShoppingList = { ...listWithItems, name: 'Updated List Name', items: undefined };
+      mockApiClient.put.mockResolvedValue({ data: putResponse });
+      mockApiClient.get.mockResolvedValue({ data: listWithItems });
+
+      renderWithAuth(<ListDetail />);
+
+      await waitFor(() => {
+        expect(screen.getByText('My Shopping List')).toBeInTheDocument();
+      });
+      expect(screen.getByText('Milk')).toBeInTheDocument();
+
+      // Click edit button
+      fireEvent.click(screen.getByRole('button', { name: /edit list name/i }));
+
+      // Change the name
+      const nameInput = screen.getByDisplayValue('My Shopping List');
+      fireEvent.change(nameInput, { target: { value: 'Updated List Name' } });
+
+      // Click update button
+      fireEvent.click(screen.getByRole('button', { name: /update list/i }));
+
+      // Verify the list name updates in the UI
+      await waitFor(() => {
+        expect(screen.getByText('Updated List Name')).toBeInTheDocument();
+      });
+
+      // Items must still be rendered after the rename
+      expect(screen.getByText('Milk')).toBeInTheDocument();
+    });
+
     it('cancel edit list name reverts to original', async () => {
       renderWithAuth(<ListDetail />);
 

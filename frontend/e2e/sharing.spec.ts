@@ -72,7 +72,7 @@ test.describe('List sharing', () => {
     await page.goto(`/shared/${shareCode}`);
 
     // Add an item
-    await page.fill('[placeholder="Add new item..."]', 'Shared Item');
+    await page.getByLabel('Item name').fill('Shared Item');
     await page.click('button:has-text("Add")');
 
     await expect(page.locator('text=Shared Item')).toBeVisible();
@@ -102,7 +102,7 @@ test.describe('List sharing', () => {
       await page.goto(`/shared/${shareCode}`);
       await expect(page.locator('text=Milk')).toBeVisible();
 
-      await page.fill('[placeholder="Add new item..."]', 'Milk');
+      await page.getByLabel('Item name').fill('Milk');
       await page.click('button:has-text("Add")');
 
       await expect(page.getByText('An item with this name already exists')).toBeVisible();
@@ -126,7 +126,7 @@ test.describe('List sharing', () => {
       // Rename "Eggs" to "Milk"
       const itemRow = page.locator('.list-item').filter({ hasText: 'Eggs' });
       await itemRow.locator('button[title="Edit item"]').click();
-      await page.fill('[aria-label="Item name"]', 'Milk');
+      await itemRow.getByLabel('Item name').fill('Milk');
       await page.click('button[title="Save changes"]');
 
       await expect(page.getByText('An item with this name already exists')).toBeVisible();
@@ -204,7 +204,7 @@ test.describe('List sharing', () => {
       // Edit the item
       const itemRow = page.locator('.list-item').filter({ hasText: 'Edit Item' });
       await itemRow.locator('button[title="Edit item"]').click();
-      await page.fill('[aria-label="Item name"]', 'Edited Item');
+      await itemRow.getByLabel('Item name').fill('Edited Item');
       await page.click('button[title="Save changes"]');
 
       await expect(page.locator('text=Edited Item')).toBeVisible();

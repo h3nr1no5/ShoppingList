@@ -409,7 +409,9 @@ const ListDetail: React.FC = () => {
       const response = await apiClient.put<ShoppingList>(`/lists/${list.id}`, {
         name,
       });
-      setList(response.data);
+      // The PUT response (ShoppingListResponse) has no `items` field, so merge
+      // only the returned fields to avoid dropping existing items from state.
+      setList((prev) => (prev ? { ...prev, name: response.data.name, updated_at: response.data.updated_at } : prev));
       setShowEditForm(false);
     } catch (err) {
       console.error('Failed to update list:', err);

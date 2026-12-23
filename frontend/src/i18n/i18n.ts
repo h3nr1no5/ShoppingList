@@ -4,6 +4,7 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 
 import enTranslation from './en/translation.json';
 import huTranslation from './hu/translation.json';
+import skTranslation from './sk/translation.json';
 
 void i18n
   .use(LanguageDetector)
@@ -12,6 +13,7 @@ void i18n
     resources: {
       en: { translation: enTranslation },
       hu: { translation: huTranslation },
+      sk: { translation: skTranslation },
     },
     fallbackLng: 'en',
     react: {

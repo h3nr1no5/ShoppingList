@@ -91,7 +91,7 @@ test.describe.serial('Offline item operations', () => {
     );
 
     // ── Add "Eggs" ───────────────────────────────────────────
-    await page.fill('[placeholder="Add new item..."]', 'Eggs');
+    await page.getByLabel('Item name').fill('Eggs');
     await page.click('button:has-text("Add")');
     // The item should appear in the UI (optimistic local update)
     await expect(page.locator('text=Eggs')).toBeVisible();
@@ -121,7 +121,7 @@ test.describe.serial('Offline item operations', () => {
     // ── Edit "Bread" → "Sourdough" ───────────────────────────
     const breadRow = page.locator('.list-item').filter({ hasText: 'Bread' });
     await breadRow.locator('button[title="Edit item"]').click();
-    await page.fill('[aria-label="Item name"]', 'Sourdough');
+    await breadRow.getByLabel('Item name').fill('Sourdough');
     await page.click('button[title="Save changes"]');
     // The edited name should appear in the UI
     await expect(page.locator('.list-item').filter({ hasText: 'Sourdough' })).toBeVisible();
@@ -219,7 +219,7 @@ test.describe.serial('Offline item operations', () => {
 
     // ── Try to add a duplicate item (case-insensitive) ───────
     // "milk" should be rejected because "Milk" already exists
-    await page.fill('[placeholder="Add new item..."]', 'milk');
+    await page.getByLabel('Item name').fill('milk');
     await page.click('button:has-text("Add")');
 
     // The duplicate should NOT appear in the UI
@@ -245,7 +245,7 @@ test.describe.serial('Offline item operations', () => {
     // Edit "Eggs" to "Milk" - should be rejected because "Milk" exists
     const eggsRow = page.locator('.list-item').filter({ hasText: 'Eggs' }).first();
     await eggsRow.locator('button[title="Edit item"]').click();
-    await page.fill('[aria-label="Item name"]', 'Milk');
+    await eggsRow.getByLabel('Item name').fill('Milk');
     await page.click('button[title="Save changes"]');
 
     // The name should NOT change - Eggs should still be visible
