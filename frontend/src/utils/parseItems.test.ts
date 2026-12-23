@@ -106,6 +106,33 @@ describe('parseItemEntries', () => {
     ]);
   });
 
+  it('maps Czech and Slovak countable units to pcs', () => {
+    expect(parseItemEntries('6 stroužků česneku s olejem')).toEqual([
+      { name: 'česneku s olejem', quantity: 6, unit: 'pcs', isChecked: false },
+    ]);
+    expect(parseItemEntries('6 strúčkov cesnaku')).toEqual([
+      { name: 'cesnaku', quantity: 6, unit: 'pcs', isChecked: false },
+    ]);
+    expect(parseItemEntries('2 kusy chleba')).toEqual([
+      { name: 'chleba', quantity: 2, unit: 'pcs', isChecked: false },
+    ]);
+    expect(parseItemEntries('3 strúčky cesnaku')).toEqual([
+      { name: 'cesnaku', quantity: 3, unit: 'pcs', isChecked: false },
+    ]);
+    expect(parseItemEntries('4 kusů sýra')).toEqual([
+      { name: 'sýra', quantity: 4, unit: 'pcs', isChecked: false },
+    ]);
+    expect(parseItemEntries('2 balenie múky')).toEqual([
+      { name: 'múky', quantity: 2, unit: 'pcs', isChecked: false },
+    ]);
+  });
+
+  it('leaves numbers that are not a recognized unit attached mid-line', () => {
+    expect(parseItemEntries('6 neznámych slov tu')).toEqual([
+      { name: 'neznámych slov tu', quantity: 6, unit: null, isChecked: false },
+    ]);
+  });
+
   it('matches long unit words instead of their short-alias prefixes', () => {
     expect(parseItemEntries('3 méter kábel')).toEqual([
       { name: 'kábel', quantity: 3, unit: 'm', isChecked: false },
@@ -139,9 +166,15 @@ describe('parseItemEntries', () => {
     ]);
   });
 
-  it('leaves unknown units in the name', () => {
+  it('extracts a leading bare number even with an unrecognized unit word ("2 bags flour")', () => {
     expect(parseItemEntries('2 bags flour')).toEqual([
-      { name: '2 bags flour', quantity: null, unit: null, isChecked: false },
+      { name: 'bags flour', quantity: 2, unit: null, isChecked: false },
+    ]);
+  });
+
+  it('extracts a leading bare number from a multi-word recipe line ("1 veľká cibuľa")', () => {
+    expect(parseItemEntries('1 veľká cibuľa')).toEqual([
+      { name: 'veľká cibuľa', quantity: 1, unit: null, isChecked: false },
     ]);
   });
 
@@ -160,6 +193,62 @@ describe('parseItemEntries', () => {
   it('does not extract numbers in the middle of the name', () => {
     expect(parseItemEntries('cheese 2 kinds mix')).toEqual([
       { name: 'cheese 2 kinds mix', quantity: null, unit: null, isChecked: false },
+    ]);
+  });
+
+  it('uses the higher value of a quantity range followed by a unit ("750-800 g …")', () => {
+    expect(parseItemEntries('750-800 g hovädzieho zadného')).toEqual([
+      { name: 'hovädzieho zadného', quantity: 800, unit: 'g', isChecked: false },
+    ]);
+  });
+
+  it('uses the higher value of a bare leading range ("1-2 chillies")', () => {
+    expect(parseItemEntries('1-2 zelené chilli papričky')).toEqual([
+      { name: 'zelené chilli papričky', quantity: 2, unit: null, isChecked: false },
+    ]);
+    expect(parseItemEntries('4-5 trojuholníkov taveného syra')).toEqual([
+      { name: 'trojuholníkov taveného syra', quantity: 5, unit: null, isChecked: false },
+    ]);
+    expect(parseItemEntries('2-3 apples')).toEqual([
+      { name: 'apples', quantity: 3, unit: null, isChecked: false },
+    ]);
+  });
+
+  it('handles comma decimals and en dashes in ranges', () => {
+    expect(parseItemEntries('0,5-1 l milk')).toEqual([
+      { name: 'milk', quantity: 1, unit: 'L', isChecked: false },
+    ]);
+    expect(parseItemEntries('2–3 kg flour')).toEqual([
+      { name: 'flour', quantity: 3, unit: 'kg', isChecked: false },
+    ]);
+  });
+
+  it('converts pl (polievková lyžica) to liters', () => {
+    expect(parseItemEntries('3 pl kukurice')).toEqual([
+      { name: 'kukurice', quantity: 0.045, unit: 'L', isChecked: false },
+    ]);
+  });
+
+  it('converts čl (čajová lyžička) to liters', () => {
+    expect(parseItemEntries('3 čl cukru')).toEqual([
+      { name: 'cukru', quantity: 0.015, unit: 'L', isChecked: false },
+    ]);
+  });
+
+  it('does not match "pl" as a unit prefix of real words', () => {
+    // "pl" must not match "plot"/"plus"; the 2-token bare-number branch
+    // still applies (quantity 2, unit null — never unit 'L').
+    expect(parseItemEntries('2 plot')).toEqual([
+      { name: 'plot', quantity: 2, unit: null, isChecked: false },
+    ]);
+    expect(parseItemEntries('2 plus')).toEqual([
+      { name: 'plus', quantity: 2, unit: null, isChecked: false },
+    ]);
+  });
+
+  it('leaves hyphenated names with a trailing number untouched', () => {
+    expect(parseItemEntries('coca-cola 2')).toEqual([
+      { name: 'coca-cola 2', quantity: null, unit: null, isChecked: false },
     ]);
   });
 

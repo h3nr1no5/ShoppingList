@@ -45,4 +45,21 @@ describe('clampQuantity', () => {
   it('handles integer input unchanged', () => {
     expect(clampQuantity('5')).toBe(5);
   });
+
+  it('uses the higher value of a dash range', () => {
+    expect(clampQuantity('2-3')).toBe(3);
+    expect(clampQuantity('750-800')).toBe(800);
+  });
+
+  it('handles en dash ranges', () => {
+    expect(clampQuantity('2–3')).toBe(3);
+  });
+
+  it('handles comma decimals on either side of a range', () => {
+    expect(clampQuantity('0,5-1')).toBe(1);
+  });
+
+  it('returns 1 for malformed ranges', () => {
+    expect(clampQuantity('abc-3')).toBe(1);
+  });
 });
