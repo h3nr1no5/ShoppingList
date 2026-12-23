@@ -278,6 +278,21 @@ describe('parseItemEntries', () => {
     ]);
   });
 
+  it('converts full Slovak spoon words to milliliters', () => {
+    expect(parseItemEntries('4 lyžice oleja')).toEqual([
+      { name: 'oleja', quantity: 60, unit: 'ml', isChecked: false },
+    ]);
+    expect(parseItemEntries('10 lyžíc pikantného kečupu')).toEqual([
+      { name: 'pikantného kečupu', quantity: 150, unit: 'ml', isChecked: false },
+    ]);
+    expect(parseItemEntries('4 lyzice oleja')).toEqual([
+      { name: 'oleja', quantity: 60, unit: 'ml', isChecked: false },
+    ]);
+    expect(parseItemEntries('2 lyžičky cukru')).toEqual([
+      { name: 'cukru', quantity: 10, unit: 'ml', isChecked: false },
+    ]);
+  });
+
   it('does not match "pl" as a unit prefix of real words', () => {
     // "pl" must not match "plot"/"plus"; the 2-token bare-number branch
     // still applies (quantity 2, unit null — never unit 'L').

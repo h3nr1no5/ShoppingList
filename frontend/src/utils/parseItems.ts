@@ -79,6 +79,18 @@ const UNIT_ALIASES: Record<string, UnitMapping> = {
   // Slovak spoons: 1 polievková lyžica ≈ 15 ml, 1 čajová lyžička ≈ 5 ml.
   pl: { unit: 'ml', factor: 15 },
   čl: { unit: 'ml', factor: 5 },
+  lyžica: { unit: 'ml', factor: 15 },
+  lyžice: { unit: 'ml', factor: 15 },
+  lyžíc: { unit: 'ml', factor: 15 },
+  lyzica: { unit: 'ml', factor: 15 },
+  lyzice: { unit: 'ml', factor: 15 },
+  lyzic: { unit: 'ml', factor: 15 },
+  lyžička: { unit: 'ml', factor: 5 },
+  lyžičky: { unit: 'ml', factor: 5 },
+  lyžičiek: { unit: 'ml', factor: 5 },
+  lyzicka: { unit: 'ml', factor: 5 },
+  lyzicky: { unit: 'ml', factor: 5 },
+  lyziciek: { unit: 'ml', factor: 5 },
   // Countable Hungarian/Czech/Slovak package/portion units map to pcs.
   csomag: { unit: 'pcs', factor: 1 },
   doboz: { unit: 'pcs', factor: 1 },
@@ -114,6 +126,8 @@ const ALIAS_PATTERN =
   'dkg|dekagramm|deka|kg|kilogramm|ml|milliliter|dl|deciliter|liter|litre|' +
   'db|pieces|piece|pcs|doboz|csomag|csipet|gerezd|fej|szelet|üveg|szál|méter|' +
   'meters|meter|gramm|evőkanál|ek|teáskanál|tk|pl|čl|' +
+  'lyžičiek|lyžičky|lyžička|lyžíc|lyžice|lyžica|' +
+  'lyziciek|lyzicky|lyzicka|lyzic|lyzice|lyzica|' +
   'strúčok|strúčky|strúčkov|stroužek|stroužky|stroužků|' +
   'kus|kusy|kusov|kusů|balenie|balení|l|g|m';
 
