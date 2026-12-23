@@ -25,7 +25,7 @@ test.describe('Item management', () => {
       await authedPage.goto(`/lists/${listId}`);
       await expect(authedPage).toHaveURL(/\/lists\//);
 
-      await authedPage.fill('[placeholder="Add new item..."]', 'Milk');
+      await authedPage.getByLabel('Item name').fill('Milk');
       await authedPage.click('button:has-text("Add")');
 
       await expect(authedPage.locator('text=Milk')).toBeVisible();
@@ -34,7 +34,7 @@ test.describe('Item management', () => {
     test('adds an item with quantity', async ({ authedPage }) => {
       await authedPage.goto(`/lists/${listId}`);
 
-      await authedPage.fill('[placeholder="Add new item..."]', 'Eggs');
+      await authedPage.getByLabel('Item name').fill('Eggs');
       await authedPage.fill('[aria-label="Quantity"]', '2.5');
       await authedPage.click('button:has-text("Add")');
 
@@ -49,7 +49,7 @@ test.describe('Item management', () => {
       await authedPage.goto(`/lists/${listId}`);
 
       // Add item
-      await authedPage.fill('[placeholder="Add new item..."]', itemName);
+      await authedPage.getByLabel('Item name').fill(itemName);
       await authedPage.click('button:has-text("Add")');
       await expect(authedPage.locator(`text=${itemName}`)).toBeVisible();
 
@@ -88,7 +88,7 @@ test.describe('Item management', () => {
       await authedPage.goto(`/lists/${listId}`);
 
       // Add item
-      await authedPage.fill('[placeholder="Add new item..."]', itemName);
+      await authedPage.getByLabel('Item name').fill(itemName);
       await authedPage.click('button:has-text("Add")');
       await expect(authedPage.locator(`text=${itemName}`)).toBeVisible();
 
@@ -97,7 +97,7 @@ test.describe('Item management', () => {
       await itemRow.locator('button[title="Edit item"]').click();
 
       // Change name and save
-      await authedPage.fill('[aria-label="Item name"]', updatedName);
+      await itemRow.getByLabel('Item name').fill(updatedName);
       // Wait for React re-render to stabilize before clicking save.
       // The fill triggers state updates that re-render the form; without this
       // wait the button can get detached from the DOM on slower browsers (WebKit).
@@ -114,7 +114,7 @@ test.describe('Item management', () => {
       await authedPage.goto(`/lists/${listId}`);
 
       // Add item
-      await authedPage.fill('[placeholder="Add new item..."]', itemName);
+      await authedPage.getByLabel('Item name').fill(itemName);
       // Set up response waiter BEFORE clicking Add
       const addResponsePromise = authedPage.waitForResponse(
         response => /\/api\/lists\/[^/]+\/items\/?$/.test(response.url()) &&
@@ -139,12 +139,12 @@ test.describe('Item management', () => {
       await authedPage.goto(`/lists/${listId}`);
 
       // Add first item
-      await authedPage.fill('[placeholder="Add new item..."]', itemName);
+      await authedPage.getByLabel('Item name').fill(itemName);
       await authedPage.click('button:has-text("Add")');
       await expect(authedPage.locator('.list-item').filter({ hasText: itemName })).toHaveCount(1);
 
       // Add same name again
-      await authedPage.fill('[placeholder="Add new item..."]', itemName);
+      await authedPage.getByLabel('Item name').fill(itemName);
       await authedPage.click('button:has-text("Add")');
       // Second add should be rejected by frontend duplicate validation
       await expect(authedPage.getByText('An item with this name already exists')).toBeVisible();
@@ -158,7 +158,7 @@ test.describe('Item management', () => {
       await authedPage.goto(`/lists/${listId}`);
 
       // Add two items with different names
-      await authedPage.fill('[placeholder="Add new item..."]', nameA);
+      await authedPage.getByLabel('Item name').fill(nameA);
       const addAResponse = authedPage.waitForResponse(
         response => /\/api\/lists\/[^/]+\/items\/?$/.test(response.url()) &&
             response.request().method() === 'POST'
@@ -167,7 +167,7 @@ test.describe('Item management', () => {
       await addAResponse;
       await expect(authedPage.locator('.list-item').filter({ hasText: nameA })).toHaveCount(1);
 
-      await authedPage.fill('[placeholder="Add new item..."]', nameB);
+      await authedPage.getByLabel('Item name').fill(nameB);
       const addBResponse = authedPage.waitForResponse(
         response => /\/api\/lists\/[^/]+\/items\/?$/.test(response.url()) &&
             response.request().method() === 'POST'
@@ -179,7 +179,7 @@ test.describe('Item management', () => {
       // Rename B to A's name
       const itemRow = authedPage.locator('.list-item').filter({ hasText: nameB });
       await itemRow.locator('button[title="Edit item"]').click();
-      await authedPage.fill('[aria-label="Item name"]', nameA);
+      await itemRow.getByLabel('Item name').fill(nameA);
       await authedPage.click('button[title="Save changes"]');
 
       // Rename should be rejected by frontend duplicate validation — items retain distinct names

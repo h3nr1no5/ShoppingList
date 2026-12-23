@@ -212,6 +212,7 @@ const ItemForm: React.FC<ItemFormProps> = ({
             rows={1}
             className="form-input item-name-input"
             placeholder={t('item.add_new_item')}
+            aria-label={t('item.item_name_aria')}
             autoFocus
           />
           <input

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UNIT_OPTIONS } from '../constants';
+import { clampQuantity } from '../utils/quantity';
 import type { DetectedItem, SubmitMultipleItem } from './ItemForm';
 import './MultiAddConfirmModal.css';
 
@@ -143,10 +144,8 @@ const MultiAddConfirmModal: React.FC<MultiAddConfirmModalProps> = ({
 
 export default MultiAddConfirmModal;
 
-// Local clamp so the modal never stores an out-of-range quantity.
+// Clamp so the modal never stores an out-of-range quantity; delegates to the
+// shared helper so range strings ("2-3" → 3) behave like the typed field.
 function clampQty(value: string): number {
-  const parsed = parseFloat(value.replace(',', '.'));
-  if (isNaN(parsed) || parsed < 0.1) return 0.1;
-  if (parsed > 9999) return 9999;
-  return parsed;
+  return clampQuantity(value);
 }

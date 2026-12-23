@@ -22,7 +22,8 @@
     "api_connected": "API Connected",
     "api_disconnected": "API Disconnected",
     "switch_to_hungarian": "Magyar",
-    "switch_to_english": "English"
+    "switch_to_english": "English",
+    "switch_to_slovak": "Slovenčina"
   },
   "auth": {
     "welcome_back": "Welcome Back",
@@ -40,7 +41,7 @@
     "register": "Register",
     "enter_invite_code": "Enter invite code",
     "email_placeholder": "you@example.com",
-    "password_placeholder": "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022",
+    "password_placeholder": "••••••••",
     "forgot_password": "Forgot Password?",
     "forgot_password_instructions": "Enter your email address and we'll send you a link to reset your password.",
     "send_reset_link": "Send Reset Link",
@@ -64,7 +65,7 @@
     "create_first_list": "Create your first list to get started!",
     "edit_list_name": "Edit list name",
     "share": "Share",
-    "back_arrow": "\u2190 Back",
+    "back_arrow": "← Back",
     "items_count": "{{checkedCount}}/{{itemCount}} items",
     "checked_progress": "{{checkedCount}} of {{totalCount}}",
     "shared_list_badge": "Shared List",
@@ -81,7 +82,7 @@
     "all_checked": "All items are checked."
   },
   "item": {
-    "add_new_item": "Add new item...",
+    "add_new_item": "Add one or more items...",
     "quantity": "Quantity",
     "add": "Add",
     "no_items": "No items in this list.",
@@ -159,10 +160,11 @@
     "dismiss_notification": "Dismiss notification"
   },
   "unit": {
-    "pcs": "pcs",
-    "L": "L",
-    "kg": "kg",
     "g": "g",
-    "m": "m"
+    "kg": "kg",
+    "L": "L",
+    "m": "m",
+    "ml": "ml",
+    "pcs": "pcs"
   }
 }
