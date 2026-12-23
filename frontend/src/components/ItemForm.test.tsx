@@ -81,6 +81,32 @@ describe('ItemForm', () => {
 
       expect(onSubmit).toHaveBeenCalledWith('Test', 0.1, 'pcs', false);
     });
+
+    it('spoon units survive the POST clamp end-to-end ("3 pl kukurice" → 45 ml)', () => {
+      const onSubmit = vi.fn();
+      render(<ItemForm onSubmit={onSubmit} />);
+
+      fireEvent.change(screen.getByLabelText('Item name'), {
+        target: { value: '3 pl kukurice' },
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+      expect(onSubmit).toHaveBeenCalledWith('kukurice', 45, 'ml', false);
+    });
+
+    it('teaspoons survive the POST clamp end-to-end ("2 čl só" → 10 ml)', () => {
+      const onSubmit = vi.fn();
+      render(<ItemForm onSubmit={onSubmit} />);
+
+      fireEvent.change(screen.getByLabelText('Item name'), {
+        target: { value: '2 čl só' },
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+      expect(onSubmit).toHaveBeenCalledWith('só', 10, 'ml', false);
+    });
   });
 
   describe('Validation', () => {

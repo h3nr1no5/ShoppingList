@@ -34,4 +34,21 @@ test.describe('Language toggle', () => {
     await expect(trigger).toHaveText('EN');
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
+
+  test('switches to Slovak and shows Slovak UI labels', async ({ authedPage }) => {
+    await authedPage.goto('/');
+
+    const trigger = authedPage.locator('.nav .lang-selector .lang-toggle');
+    await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await authedPage.getByRole('menuitemradio', { name: 'Slovenčina', exact: true }).click();
+
+    // The trigger should now show "SK" and the dropdown should be closed
+    await expect(trigger).toHaveText('SK');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(authedPage.getByRole('menu')).toHaveCount(0);
+
+    // A Slovak UI label: the logout button in the desktop nav
+    await expect(authedPage.locator('.nav .user-menu button')).toHaveText('Odhlásenie');
+  });
 });

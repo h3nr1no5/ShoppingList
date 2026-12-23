@@ -19,7 +19,7 @@ describe('parseItemEntries', () => {
   it('splits on bare CR line endings (regression: full list added as one item)', () => {
     expect(parseItemEntries('45 dkg keksz\r3 ek. kakaópor\r3 dl tej')).toEqual([
       { name: 'keksz', quantity: 450, unit: 'g', isChecked: false },
-      { name: 'kakaópor', quantity: 0.045, unit: 'L', isChecked: false },
+      { name: 'kakaópor', quantity: 45, unit: 'ml', isChecked: false },
       { name: 'tej', quantity: 0.3, unit: 'L', isChecked: false },
     ]);
   });
@@ -61,12 +61,12 @@ describe('parseItemEntries', () => {
     ]);
   });
 
-  it('converts dl and ml to liters', () => {
+  it('keeps dl in liters and ml as its own unit', () => {
     expect(parseItemEntries('3 dl milk')).toEqual([
       { name: 'milk', quantity: 0.3, unit: 'L', isChecked: false },
     ]);
     expect(parseItemEntries('milk 250 ml')).toEqual([
-      { name: 'milk', quantity: 0.25, unit: 'L', isChecked: false },
+      { name: 'milk', quantity: 250, unit: 'ml', isChecked: false },
     ]);
   });
 
@@ -76,18 +76,18 @@ describe('parseItemEntries', () => {
     ]);
   });
 
-  it('converts ek (evőkanál) to liters and cleans trailing punctuation from the name', () => {
+  it('converts ek (evőkanál) to milliliters and cleans trailing punctuation from the name', () => {
     expect(parseItemEntries('3 ek. kakaópor')).toEqual([
-      { name: 'kakaópor', quantity: 0.045, unit: 'L', isChecked: false },
+      { name: 'kakaópor', quantity: 45, unit: 'ml', isChecked: false },
     ]);
     expect(parseItemEntries('3 ek rumaroma')).toEqual([
-      { name: 'rumaroma', quantity: 0.045, unit: 'L', isChecked: false },
+      { name: 'rumaroma', quantity: 45, unit: 'ml', isChecked: false },
     ]);
   });
 
-  it('converts tk (teáskanál) to liters', () => {
+  it('converts tk (teáskanál) to milliliters', () => {
     expect(parseItemEntries('2 tk só')).toEqual([
-      { name: 'só', quantity: 0.01, unit: 'L', isChecked: false },
+      { name: 'só', quantity: 10, unit: 'ml', isChecked: false },
     ]);
   });
 
@@ -153,9 +153,9 @@ describe('parseItemEntries', () => {
 3 dl tej`;
     expect(parseItemEntries(input)).toEqual([
       { name: 'darált háztartási keksz', quantity: 450, unit: 'g', isChecked: false },
-      { name: 'kakaópor', quantity: 0.045, unit: 'L', isChecked: false },
+      { name: 'kakaópor', quantity: 45, unit: 'ml', isChecked: false },
       { name: 'porcukor', quantity: 100, unit: 'g', isChecked: false },
-      { name: 'rumaroma', quantity: 0.045, unit: 'L', isChecked: false },
+      { name: 'rumaroma', quantity: 45, unit: 'ml', isChecked: false },
       { name: 'tej', quantity: 0.3, unit: 'L', isChecked: false },
     ]);
   });
@@ -223,15 +223,58 @@ describe('parseItemEntries', () => {
     ]);
   });
 
-  it('converts pl (polievková lyžica) to liters', () => {
-    expect(parseItemEntries('3 pl kukurice')).toEqual([
-      { name: 'kukurice', quantity: 0.045, unit: 'L', isChecked: false },
+  it('uses the higher value of a spaced range ("1 - 2 chillies")', () => {
+    expect(parseItemEntries('1 - 2 chillies')).toEqual([
+      { name: 'chillies', quantity: 2, unit: null, isChecked: false },
+    ]);
+    expect(parseItemEntries('750 - 800 g hovädzieho zadného')).toEqual([
+      { name: 'hovädzieho zadného', quantity: 800, unit: 'g', isChecked: false },
     ]);
   });
 
-  it('converts čl (čajová lyžička) to liters', () => {
+  it('uses the highest value of a multi-member range ("2-3-4 kg flour")', () => {
+    expect(parseItemEntries('2-3-4 kg flour')).toEqual([
+      { name: 'flour', quantity: 4, unit: 'kg', isChecked: false },
+    ]);
+    expect(parseItemEntries('2 - 3 - 4 kg flour')).toEqual([
+      { name: 'flour', quantity: 4, unit: 'kg', isChecked: false },
+    ]);
+  });
+
+  it('uses the higher value of a reversed range ("10-2 kg")', () => {
+    expect(parseItemEntries('10-2 kg')).toEqual([
+      { name: '', quantity: 10, unit: 'kg', isChecked: false },
+    ]);
+  });
+
+  it('does not extract a negative leading number ("-2 kg jablka")', () => {
+    expect(parseItemEntries('-2 kg jablka')).toEqual([
+      { name: '-2 kg jablka', quantity: null, unit: null, isChecked: false },
+    ]);
+  });
+
+  it('pins leading-number trade-offs (documented behavior)', () => {
+    expect(parseItemEntries('3 in 1 káva')).toEqual([
+      { name: 'in 1 káva', quantity: 3, unit: null, isChecked: false },
+    ]);
+    expect(parseItemEntries('7 days croissant')).toEqual([
+      { name: 'days croissant', quantity: 7, unit: null, isChecked: false },
+    ]);
+    // Range members beyond 9999 are clamped by callers (clampQuantity).
+    expect(parseItemEntries('2024-2025 plán')).toEqual([
+      { name: 'plán', quantity: 2025, unit: null, isChecked: false },
+    ]);
+  });
+
+  it('converts pl (polievková lyžica) to milliliters', () => {
+    expect(parseItemEntries('3 pl kukurice')).toEqual([
+      { name: 'kukurice', quantity: 45, unit: 'ml', isChecked: false },
+    ]);
+  });
+
+  it('converts čl (čajová lyžička) to milliliters', () => {
     expect(parseItemEntries('3 čl cukru')).toEqual([
-      { name: 'cukru', quantity: 0.015, unit: 'L', isChecked: false },
+      { name: 'cukru', quantity: 15, unit: 'ml', isChecked: false },
     ]);
   });
 

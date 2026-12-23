@@ -160,10 +160,11 @@
     "dismiss_notification": "Zavrieť oznámenie"
   },
   "unit": {
-    "pcs": "ks",
-    "L": "l",
-    "kg": "kg",
     "g": "g",
-    "m": "m"
+    "kg": "kg",
+    "L": "l",
+    "m": "m",
+    "ml": "ml",
+    "pcs": "ks"
   }
 }
