@@ -22,7 +22,8 @@
     "api_connected": "API Connected",
     "api_disconnected": "API Disconnected",
     "switch_to_hungarian": "Magyar",
-    "switch_to_english": "English"
+    "switch_to_english": "English",
+    "switch_to_slovak": "Slovenčina"
   },
   "auth": {
     "welcome_back": "Welcome Back",
@@ -81,7 +82,7 @@
     "all_checked": "All items are checked."
   },
   "item": {
-    "add_new_item": "Add new item...",
+    "add_new_item": "Add one or more items...",
     "quantity": "Quantity",
     "add": "Add",
     "no_items": "No items in this list.",

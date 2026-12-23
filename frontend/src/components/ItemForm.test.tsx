@@ -14,7 +14,7 @@ describe('ItemForm', () => {
     it('renders a name field, a submit button, and a unit dropdown', () => {
       render(<ItemForm onSubmit={vi.fn()} />);
 
-      expect(screen.getByPlaceholderText('Add new item...')).toBeInTheDocument();
+      expect(screen.getByLabelText('Item name')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /add/i })).toBeInTheDocument();
       expect(screen.getByLabelText('Unit')).toBeInTheDocument();
     });
@@ -32,7 +32,7 @@ describe('ItemForm', () => {
       const onSubmit = vi.fn();
       render(<ItemForm onSubmit={onSubmit} />);
 
-      fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+      fireEvent.change(screen.getByLabelText('Item name'), {
         target: { value: 'Apples' },
       });
       fireEvent.change(screen.getByLabelText('Quantity'), {
@@ -57,7 +57,7 @@ describe('ItemForm', () => {
       expect(unitSelect.value).toBe('kg');
 
       // Fill in name and submit
-      fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+      fireEvent.change(screen.getByLabelText('Item name'), {
         target: { value: 'Test' },
       });
       fireEvent.click(screen.getByRole('button', { name: /add/i }));
@@ -70,7 +70,7 @@ describe('ItemForm', () => {
       const onSubmit = vi.fn();
       render(<ItemForm onSubmit={onSubmit} />);
 
-      fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+      fireEvent.change(screen.getByLabelText('Item name'), {
         target: { value: 'Test' },
       });
       fireEvent.change(screen.getByLabelText('Quantity'), {
@@ -98,7 +98,7 @@ describe('ItemForm', () => {
       const onSubmit = vi.fn();
       render(<ItemForm onSubmit={onSubmit} />);
 
-      fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+      fireEvent.change(screen.getByLabelText('Item name'), {
         target: { value: 'Test' },
       });
 
@@ -117,7 +117,7 @@ describe('ItemForm', () => {
       const onSubmit = vi.fn();
       render(<ItemForm onSubmit={onSubmit} />);
 
-      fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+      fireEvent.change(screen.getByLabelText('Item name'), {
         target: { value: 'Test' },
       });
       fireEvent.change(screen.getByLabelText('Quantity'), {
@@ -153,7 +153,7 @@ describe('Multi-item detection', () => {
   it('typing comma-separated text and submitting opens the confirmation modal', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
-    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+    fireEvent.change(screen.getByLabelText('Item name'), {
       target: { value: 'Apples, Bananas' },
     });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
@@ -167,7 +167,7 @@ describe('Multi-item detection', () => {
   it('a single item submission does NOT open the confirmation modal', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
-    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+    fireEvent.change(screen.getByLabelText('Item name'), {
       target: { value: 'Apples' },
     });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
@@ -180,7 +180,7 @@ describe('Multi-item detection', () => {
   it('pasting multiline text opens the confirmation and does not fill the input', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
-    const input = screen.getByPlaceholderText('Add new item...');
+    const input = screen.getByLabelText('Item name');
     fireEvent.paste(input, {
       clipboardData: { getData: () => 'Apples\nBananas\nMilk' },
     });
@@ -193,7 +193,7 @@ describe('Multi-item detection', () => {
   it('single item with quantity and unit submits extracted values', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
-    const nameField = screen.getByPlaceholderText('Add new item...');
+    const nameField = screen.getByLabelText('Item name');
     fireEvent.change(nameField, { target: { value: 'flour 2 kg' } });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
 
@@ -205,7 +205,7 @@ describe('Multi-item detection', () => {
   it('single item with converted unit submits converted values (dkg → g)', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
-    const nameField = screen.getByPlaceholderText('Add new item...');
+    const nameField = screen.getByLabelText('Item name');
     fireEvent.change(nameField, { target: { value: 'butter 5 dkg' } });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
 
@@ -215,7 +215,7 @@ describe('Multi-item detection', () => {
   it('multiline paste keeps per-item quantities and units in the modal', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
-    const nameField = screen.getByPlaceholderText('Add new item...');
+    const nameField = screen.getByLabelText('Item name');
     fireEvent.change(nameField, {
       target: { value: 'milk 2 kg\neggs\n50 dkg butter' },
     });
@@ -244,7 +244,7 @@ describe('Multi-item detection', () => {
     fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '3' } });
     fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'kg' } });
 
-    const nameField = screen.getByPlaceholderText('Add new item...');
+    const nameField = screen.getByLabelText('Item name');
     fireEvent.change(nameField, { target: { value: 'milk 2 kg\nbread' } });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
 
@@ -264,7 +264,7 @@ describe('Multi-item detection', () => {
 
     // Simulates mobile paste where the paste event never fires (iOS keyboard
     // paste button / Android IME): the text arrives via a change event only.
-    const nameField = screen.getByPlaceholderText('Add new item...');
+    const nameField = screen.getByLabelText('Item name');
     fireEvent.change(nameField, { target: { value: 'Apples\nBananas\nMilk' } });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
 
@@ -277,7 +277,7 @@ describe('Multi-item detection', () => {
   it('pressing Enter submits the name field', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
-    const nameField = screen.getByPlaceholderText('Add new item...');
+    const nameField = screen.getByLabelText('Item name');
     fireEvent.change(nameField, { target: { value: 'Apples' } });
     fireEvent.keyDown(nameField, { key: 'Enter' });
 
@@ -288,7 +288,7 @@ describe('Multi-item detection', () => {
   it('single [x] item submits as checked', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
-    const nameField = screen.getByPlaceholderText('Add new item...');
+    const nameField = screen.getByLabelText('Item name');
     fireEvent.change(nameField, { target: { value: '[x] milk' } });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
 
@@ -299,7 +299,7 @@ describe('Multi-item detection', () => {
   it('single [] item submits as unchecked and strips the marker', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
-    const nameField = screen.getByPlaceholderText('Add new item...');
+    const nameField = screen.getByLabelText('Item name');
     fireEvent.change(nameField, { target: { value: '[] bread' } });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
 
@@ -309,7 +309,7 @@ describe('Multi-item detection', () => {
   it('multiline paste with [x] keeps checked state through the modal', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
-    const nameField = screen.getByPlaceholderText('Add new item...');
+    const nameField = screen.getByLabelText('Item name');
     fireEvent.change(nameField, {
       target: { value: '[x] 45 dkg keksz\nmilk\n[] eggs' },
     });
@@ -330,7 +330,7 @@ describe('Multi-item detection', () => {
   it('confirm adds multiple items using current quantity and unit', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
-    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+    fireEvent.change(screen.getByLabelText('Item name'), {
       target: { value: 'Apples, Bananas' },
     });
     fireEvent.change(screen.getByLabelText('Quantity'), {
@@ -357,13 +357,13 @@ describe('Multi-item detection', () => {
       { name: 'Bananas', quantity: 2, unit: 'kg', isChecked: false },
     ]);
     // Input cleared after confirm
-    expect(screen.getByPlaceholderText('Add new item...')).toHaveValue('');
+    expect(screen.getByLabelText('Item name')).toHaveValue('');
   });
 
   it('removing an item excludes it from the confirmation', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
-    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+    fireEvent.change(screen.getByLabelText('Item name'), {
       target: { value: 'Apples, Bananas' },
     });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
@@ -385,7 +385,7 @@ describe('Multi-item detection', () => {
   it('cancelling keeps the typed text and does not submit', () => {
     render(<ItemForm onSubmit={onSubmit} onSubmitMultiple={onSubmitMultiple} />);
 
-    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+    fireEvent.change(screen.getByLabelText('Item name'), {
       target: { value: 'Apples, Bananas' },
     });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
@@ -394,7 +394,7 @@ describe('Multi-item detection', () => {
     fireEvent.click(within(modal).getByRole('button', { name: /cancel/i }));
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Add new item...')).toHaveValue('Apples, Bananas');
+    expect(screen.getByLabelText('Item name')).toHaveValue('Apples, Bananas');
     expect(onSubmit).not.toHaveBeenCalled();
     expect(onSubmitMultiple).not.toHaveBeenCalled();
   });
@@ -402,7 +402,7 @@ describe('Multi-item detection', () => {
   it('without onSubmitMultiple, comma text submits as a single item', () => {
     render(<ItemForm onSubmit={onSubmit} />);
 
-    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+    fireEvent.change(screen.getByLabelText('Item name'), {
       target: { value: 'Apples, Bananas' },
     });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));
@@ -414,7 +414,7 @@ describe('Multi-item detection', () => {
   it('without onSubmitMultiple, pasted newlines are collapsed in the single-item name', () => {
     render(<ItemForm onSubmit={onSubmit} />);
 
-    fireEvent.change(screen.getByPlaceholderText('Add new item...'), {
+    fireEvent.change(screen.getByLabelText('Item name'), {
       target: { value: 'milk\neggs' },
     });
     fireEvent.click(screen.getByRole('button', { name: /add/i }));

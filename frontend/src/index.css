@@ -1633,3 +1633,102 @@ body {
   background-color: var(--bg-tertiary);
 }
 
+/* Language selector dropdown (EN / HU / SK) */
+.lang-selector {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.lang-selector .lang-toggle {
+  width: auto;
+}
+
+.lang-selector .lang-toggle[aria-expanded="true"] {
+  background-color: var(--bg-tertiary);
+}
+
+.lang-selector-menu {
+  position: absolute;
+  top: calc(100% + var(--spacing-xs));
+  right: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+  padding: var(--spacing-xs);
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.lang-selector-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  width: 100%;
+  padding: var(--spacing-sm) 10px;
+  border: none;
+  background: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.lang-selector-item:hover {
+  background-color: var(--bg-tertiary);
+}
+
+.lang-selector-item.is-active,
+.lang-selector-item.is-active:hover {
+  background-color: var(--color-primary-light);
+  font-weight: 600;
+}
+
+.lang-selector-item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+.lang-selector-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+/* Match full-width toggle rows inside the mobile drawer */
+.nav-mobile-panel .lang-selector {
+  display: flex;
+  width: 100%;
+}
+
+.nav-mobile-panel .lang-selector .lang-toggle {
+  width: 100%;
+}
+
+.nav-mobile-panel .lang-selector-menu {
+  left: 0;
+  right: 0;
+}
+
+@media (max-width: 768px) {
+  .lang-selector-item {
+    min-height: var(--touch-target);
+    padding: 10px var(--spacing-sm);
+  }
+}
+

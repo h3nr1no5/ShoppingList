@@ -190,7 +190,7 @@ describe('ListDetail - Offline Queue Behavior', () => {
       });
 
       // Find the add item form input and submit
-      const addInput = screen.getByPlaceholderText(/add new item/i);
+      const addInput = screen.getByLabelText(/item name/i);
       fireEvent.change(addInput, { target: { value: 'Eggs' } });
 
       // Click the add button
