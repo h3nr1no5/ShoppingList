@@ -1,7 +1,7 @@
 fastapi==0.163.1
 uvicorn[standard]==0.54.0
 wheel>=0.47.0
-sqlalchemy==2.1.8
+sqlalchemy==2.1.10
 asyncpg==0.32.0
 pydantic==2.14.3
 pydantic-settings==2.16.3
