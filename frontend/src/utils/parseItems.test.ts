@@ -295,6 +295,118 @@ describe('parseItemEntries', () => {
     ]);
   });
 
+  describe('stray countable unit words in the name (Hungarian "db"/"fej" paste)', () => {
+    it('consumes "db" sitting between the quantity and the name', () => {
+      expect(parseItemEntries('1 közepes db paprika')).toEqual([
+        { name: 'közepes paprika', quantity: 1, unit: 'pcs', isChecked: false },
+      ]);
+      expect(parseItemEntries('1 kis db paradicsom')).toEqual([
+        { name: 'kis paradicsom', quantity: 1, unit: 'pcs', isChecked: false },
+      ]);
+    });
+
+    it('consumes "fej" sitting between the quantity and the name', () => {
+      expect(parseItemEntries('2 közepes fej vöröshagyma')).toEqual([
+        { name: 'közepes vöröshagyma', quantity: 2, unit: 'pcs', isChecked: false },
+      ]);
+    });
+
+    it('keeps adjacent forms working (regression)', () => {
+      expect(parseItemEntries('3 db babérlevél')).toEqual([
+        { name: 'babérlevél', quantity: 3, unit: 'pcs', isChecked: false },
+      ]);
+      expect(parseItemEntries('2 gerezd fokhagyma')).toEqual([
+        { name: 'fokhagyma', quantity: 2, unit: 'pcs', isChecked: false },
+      ]);
+    });
+
+    it('adds szelet as a countable unit ("6 szelet kenyér (a tálaláshoz)")', () => {
+      expect(parseItemEntries('6 szelet kenyér (a tálaláshoz)')).toEqual([
+        { name: 'kenyér (a tálaláshoz)', quantity: 6, unit: 'pcs', isChecked: false },
+      ]);
+    });
+
+    it('does not match "szelet" as a prefix of longer words', () => {
+      expect(parseItemEntries('2 szeletelt sonka')).toEqual([
+        { name: 'szeletelt sonka', quantity: 2, unit: null, isChecked: false },
+      ]);
+    });
+
+    it('never touches weight/length/liquid aliases mid-name', () => {
+      expect(parseItemEntries('80 g gersli')).toEqual([
+        { name: 'gersli', quantity: 80, unit: 'g', isChecked: false },
+      ]);
+      expect(parseItemEntries('1 l víz (amennyi ellepi)')).toEqual([
+        { name: 'víz (amennyi ellepi)', quantity: 1, unit: 'L', isChecked: false },
+      ]);
+    });
+
+    it('leaves quantity-less lines completely untouched ("só ízlés szerint", "paprika db")', () => {
+      expect(parseItemEntries('só ízlés szerint')).toEqual([
+        { name: 'só ízlés szerint', quantity: null, unit: null, isChecked: false },
+      ]);
+      // No quantity extracted → no mid-name stripping.
+      expect(parseItemEntries('paprika db')).toEqual([
+        { name: 'paprika db', quantity: null, unit: null, isChecked: false },
+      ]);
+    });
+
+    it('never empties the name by stripping ("2 db")', () => {
+      // "2 db" is caught earlier by the adjacent number+unit path (same as
+      // "2 kg"): the name is intentionally empty and the quantity is kept
+      // for the caller. The mid-name consumer itself has its own empty-name
+      // guard and only runs when the unit was NOT adjacent.
+      expect(parseItemEntries('2 db')).toEqual([
+        { name: '', quantity: 2, unit: 'pcs', isChecked: false },
+      ]);
+    });
+
+    it('consumes stray units after a leading range too ("1-2 közepes db paprika")', () => {
+      expect(parseItemEntries('1-2 közepes db paprika')).toEqual([
+        { name: 'közepes paprika', quantity: 2, unit: 'pcs', isChecked: false },
+      ]);
+    });
+
+    it('parses the full Hungarian recipe paste', () => {
+      const input = `50 dkg darált hús
+3 db tojás
+1 közepes db paprika
+1 kis db paradicsom
+2 közepes fej vöröshagyma
+2 gerezd fokhagyma
+3 db babérlevél
+6 szelet kenyér (a tálaláshoz)
+80 g gersli
+1 l víz (amennyi ellepi)
+2 ek olaj
+1 tk só
+só ízlés szerint
+5 dl tejföl
+25 dkg trappista sajt
+1 csomag tészta
+bors ízlés szerint`;
+      expect(parseItemEntries(input)).toEqual([
+        { name: 'darált hús', quantity: 500, unit: 'g', isChecked: false },
+        { name: 'tojás', quantity: 3, unit: 'pcs', isChecked: false },
+        { name: 'közepes paprika', quantity: 1, unit: 'pcs', isChecked: false },
+        { name: 'kis paradicsom', quantity: 1, unit: 'pcs', isChecked: false },
+        { name: 'közepes vöröshagyma', quantity: 2, unit: 'pcs', isChecked: false },
+        { name: 'fokhagyma', quantity: 2, unit: 'pcs', isChecked: false },
+        { name: 'babérlevél', quantity: 3, unit: 'pcs', isChecked: false },
+        { name: 'kenyér (a tálaláshoz)', quantity: 6, unit: 'pcs', isChecked: false },
+        { name: 'gersli', quantity: 80, unit: 'g', isChecked: false },
+        { name: 'víz (amennyi ellepi)', quantity: 1, unit: 'L', isChecked: false },
+        { name: 'olaj', quantity: 30, unit: 'ml', isChecked: false },
+        { name: 'só', quantity: 5, unit: 'ml', isChecked: false },
+        { name: 'só ízlés szerint', quantity: null, unit: null, isChecked: false },
+        { name: 'tejföl', quantity: 0.5, unit: 'L', isChecked: false },
+        { name: 'trappista sajt', quantity: 250, unit: 'g', isChecked: false },
+        { name: 'tészta', quantity: 1, unit: 'pcs', isChecked: false },
+        { name: 'bors ízlés szerint', quantity: null, unit: null, isChecked: false },
+      ]);
+    });
+  });
+
   it('keeps per-item quantities in a multi-line paste', () => {
     expect(parseItemEntries('milk 2 kg\neggs\n50 dkg butter')).toEqual([
       { name: 'milk', quantity: 2, unit: 'kg', isChecked: false },

@@ -26,6 +26,12 @@
  * members like "2-3-4") uses the HIGHER value as the quantity — both when
  * followed by a unit and as a bare range.
  *
+ * Mid-name unit consumption: when a quantity was extracted but no unit was
+ * found right after it ("1 közepes db paprika"), a stray countable unit word
+ * (db, fej, gerezd, szelet, csomag, kus, … — the pcs class only) is removed
+ * from the name and becomes the item's unit. Weight/length aliases
+ * (g/kg/l/ml/m/dkg/dl/ek/tk/pl/čl/méter…) are never consumed mid-name.
+ *
  * @param input Raw text pasted or typed into the add-item field.
  * @returns Ordered list of distinct item entries.
  */
@@ -79,6 +85,7 @@ const UNIT_ALIASES: Record<string, UnitMapping> = {
   üveg: { unit: 'pcs', factor: 1 },
   fej: { unit: 'pcs', factor: 1 },
   gerezd: { unit: 'pcs', factor: 1 },
+  szelet: { unit: 'pcs', factor: 1 },
   szál: { unit: 'pcs', factor: 1 },
   csipet: { unit: 'pcs', factor: 1 },
   db: { unit: 'pcs', factor: 1 },
@@ -105,7 +112,7 @@ const UNIT_ALIASES: Record<string, UnitMapping> = {
 
 const ALIAS_PATTERN =
   'dkg|dekagramm|deka|kg|kilogramm|ml|milliliter|dl|deciliter|liter|litre|' +
-  'db|pieces|piece|pcs|doboz|csomag|csipet|gerezd|fej|üveg|szál|méter|' +
+  'db|pieces|piece|pcs|doboz|csomag|csipet|gerezd|fej|szelet|üveg|szál|méter|' +
   'meters|meter|gramm|evőkanál|ek|teáskanál|tk|pl|čl|' +
   'strúčok|strúčky|strúčkov|stroužek|stroužky|stroužků|' +
   'kus|kusy|kusov|kusů|balenie|balení|l|g|m';
@@ -162,6 +169,33 @@ function cleanupName(name: string): string {
     .replace(/^of\s+/i, '');
 }
 
+// Countable-unit aliases ("db", "fej", "gerezd", …) are the only class safe
+// to consume from MID-NAME positions after a quantity was already extracted.
+// Weight/length aliases (g, kg, l, ml, m, dkg, dl, ek, tk, pl, čl, méter…)
+// stay untouched there — they collide with real words.
+const PCS_ALIAS_RE = new RegExp(
+  `^(?:${Object.entries(UNIT_ALIASES)
+    .filter(([, m]) => m.unit === 'pcs')
+    .map(([alias]) => alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|')})$`,
+  'iu',
+);
+
+/**
+ * After a quantity was extracted but no unit was, consume a stray countable
+ * unit word from the name ("1 közepes db paprika" → "közepes paprika",
+ * unit pcs). Whole-token match only (trailing punctuation tolerated);
+ * never strips when that would leave the name empty.
+ */
+function consumeStrayUnit(name: string): { name: string; unit: string | null } {
+  const tokens = name.split(/\s+/);
+  const idx = tokens.findIndex((t) => PCS_ALIAS_RE.test(t.replace(/[.,;:·]+$/, '')));
+  if (idx === -1) return { name, unit: null };
+  const stripped = tokens.filter((_, i) => i !== idx).join(' ').trim();
+  if (!stripped) return { name, unit: null };
+  return { name: cleanupName(stripped), unit: 'pcs' };
+}
+
 function extractQuantityAndUnit(text: string, isChecked: boolean): ParsedItemEntry {
   // Leading dash range, evaluated on the raw text BEFORE tokenization so
   // spaces around the dash work ("1 - 2 chillies") and multi-member ranges
@@ -183,10 +217,13 @@ function extractQuantityAndUnit(text: string, isChecked: boolean): ParsedItemEnt
         isChecked,
       };
     }
+    // A quantity without a unit ("1 közepes db paprika"): consume a stray
+    // countable unit word from mid-name so "db"/"fej" don't stay in the name.
+    const rangeConsumed = consumeStrayUnit(cleanupName(rest));
     return {
-      name: cleanupName(rest),
+      name: rangeConsumed.name,
       quantity: value,
-      unit: null,
+      unit: rangeConsumed.unit,
       isChecked,
     };
   }
@@ -215,10 +252,13 @@ function extractQuantityAndUnit(text: string, isChecked: boolean): ParsedItemEnt
   // carries a mid-line count, so only a LEADING number is unambiguous.
   const tokens = text.split(/\s+/);
   if (tokens.length >= 2 && BARE_NUMBER_RE.test(tokens[0])) {
+    // No unit word directly after the number — consume a stray countable
+    // unit from mid-name ("1 közepes db paprika" → "közepes paprika", pcs).
+    const consumed = consumeStrayUnit(cleanupName(text.replace(tokens[0], ' ')));
     return {
-      name: cleanupName(text.replace(tokens[0], ' ')),
+      name: consumed.name,
       quantity: parseQuantity(tokens[0]),
-      unit: null,
+      unit: consumed.unit,
       isChecked,
     };
   }
