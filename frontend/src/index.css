@@ -1367,6 +1367,21 @@ body {
   border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
 }
 
+/* Swipe backgrounds are only revealed while a swipe is in progress or open.
+   Hidden otherwise so they can't bleed into grid gaps beside taller cards. */
+.swipeable-delete-bg,
+.swipeable-edit-bg {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.swipeable-wrapper.swiping-active .swipeable-delete-bg,
+.swipeable-wrapper.swiping-active .swipeable-edit-bg {
+  opacity: 1;
+  visibility: visible;
+}
+
 .swipeable-edit-bg {
   position: absolute;
   top: 0;
